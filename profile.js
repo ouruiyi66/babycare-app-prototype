@@ -1,4 +1,4 @@
-import templates from './profile-templates.js?v=review-1203-r3';
+import templates from './profile-templates.js?v=mobile-opt-1';
 import {profileSpecs} from './profile-map.js?v=review-1203-r3';
 const rootId='169:63076',catId='169:64016',byId=new Map(profileSpecs.map(s=>[s.id,s]));
 const routeFor=id=>id===rootId?'profile':byId.has(id)?'profile-'+id.split(':')[1]:({'94:33407':'dashboard','94:33496':'scenes','94:33524':'ai'}[id]);

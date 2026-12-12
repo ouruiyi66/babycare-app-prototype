@@ -151,7 +151,7 @@ export function mountSeatDetails(){
  }
  for(const [source,panelID,route,name] of [['52:23979','52:24090','seat-buckle-alert','安全卡扣告警'],['52:24091','52:24202','seat-leg-alert','支撑腿告警']]){
   const page=document.createElement('section');page.id=route;page.className='screen seat-page';page.hidden=true;page.dataset.nodeId=source;page.setAttribute('aria-label',name);
-  const underlay=scene(getFrame('52:23858'),{overlay:true}).root;underlay.inert=true;page.append(underlay);
+  if(route!=='seat-buckle-alert'){const underlay=scene(getFrame('52:23858'),{overlay:true}).root;underlay.inert=true;page.append(underlay);}
   const dim=document.createElement('div');dim.className='seat-dim';page.append(dim);
   const f=getFrame(panelID),panel=scene(f).root;panel.classList.add('seat-dialog');Object.assign(panel.style,{left:'32px',top:panelID==='52:24090'?'304.5px':'294px',width:'311px',height:`${f.h}px`});panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',name);page.append(panel);fragment.append(page);
  }

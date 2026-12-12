@@ -1,4 +1,4 @@
-import templates from './detail-templates.js?v=review-1203-r3';
+import templates from './detail-templates.js?v=mobile-opt-1';
 const names={ 'cat-entry':'AI玩具猫详情首次进入','cat-detail':'AI玩具猫详情','cat-end':'AI玩具猫详情已回应','cat-upgrade':'成长升级弹窗','cat-diary':'心情日记今日','cat-pet':'摸一摸回应','cat-calendar':'心情日记日期选择','cat-history':'心情日记历史记录','cat-growth':'Ta的成长档案','cat-personality':'性格变化总览','cat-share':'分享成长档案'};
 const specs={
  'cat-entry':['32:2261',1175,'32:2296','dashboard'],

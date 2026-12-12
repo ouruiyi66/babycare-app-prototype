@@ -1,16 +1,16 @@
 import {animateTabChange} from './tab-motion.js';
-import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v=back-left-1';
+import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v=mobile-opt-1';
 import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyPrototypeState,showFirstDeviceGuide,showSceneCompletionGuide} from './prototype-state.js?v=scene-switch-3';
-import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=assistant-sidebar-real-1';
-import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=seat-buckle-gif-1';
-import {mountCatDetails,wireCatDetails} from './cat-details.js?v=cat-bubbles-2';
-import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=cat-welcome-transparent-1';
-import {mountTabScreens} from './tabs.js?v=review-1203-r3';
-import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=scene-switch-3';
+import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=mobile-opt-1';
+import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=seat-buckle-underlay-2';
+import {mountCatDetails,wireCatDetails} from './cat-details.js?v=mobile-opt-1';
+import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=mobile-opt-1';
+import {mountTabScreens} from './tabs.js?v=mobile-opt-1';
+import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=mobile-opt-1';
 import {fitPhonePreview} from './preview-viewport.js?v=review-1203-r3';
-import {mountMonitorPages,enterMonitorScreen} from './monitor-pages.js?v=settings-fixed-1';
+import {mountMonitorPages,enterMonitorScreen} from './monitor-pages.js?v=mobile-opt-1';
 import {readMonitorState} from './monitor-state.js';
-import {mountOverlayDismiss,hasOverlayMotion,animateOverlayEntry} from './overlay-dismiss.js?v=assistant-sidebar-real-1';
+import {mountOverlayDismiss,hasOverlayMotion,animateOverlayEntry} from './overlay-dismiss.js?v=mobile-opt-1';
 mountBindingScreens();
 mountTabScreens();
 mountCatDetails();
@@ -52,6 +52,7 @@ function render(afterSeatExit=false){
   if(next!==route)previous=route;
   const tabFrom=route;
   route=next;screens.forEach(x=>x.hidden=x.id!==route);
+  const seatDetail=document.getElementById('seat-detail');const buckleOverlay=route==='seat-buckle-alert';if(seatDetail){seatDetail.inert=buckleOverlay;if(buckleOverlay)seatDetail.hidden=false;}
   const page=screens.find(x=>x.id===route);
   if(hasRendered && tabFrom==='monitor-detail' && route==='monitor-fullscreen' && !matchMedia('(prefers-reduced-motion: reduce)').matches){
     const fromFloating=document.querySelector('#monitor-detail').dataset.fullscreenFrom==='floating';

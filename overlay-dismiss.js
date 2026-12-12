@@ -1,4 +1,4 @@
-import {getAssistantSidebarOrigin} from './assistant.js?v=assistant-sidebar-real-1';
+import {getAssistantSidebarOrigin} from './assistant.js?v=mobile-opt-1';
 // Close only the active overlay; the underlying route remains unchanged until
 // its closing animation has finished.
 const definitions = {

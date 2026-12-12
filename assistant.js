@@ -1,5 +1,5 @@
 import {typePreset} from './typing-effect.js';
-import templates from './assistant-templates.js?v=review-1203-r3';
+import templates from './assistant-templates.js?v=mobile-opt-1';
 import {specs} from './assistant-map.js?v=review-1203-r3';
 const byRoute=new Map(specs.map(s=>[`assistant-${s.name}`,s])),routes=Object.fromEntries(specs.map(s=>[s.id,`assistant-${s.name}`]));
 const node=(root,id)=>root.querySelector(`[data-node-id="${id}"]`);

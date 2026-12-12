@@ -1,4 +1,4 @@
-import templates from './monitor-templates.js';
+import templates from './monitor-templates.js?v=mobile-opt-1';
 import { readMonitorState, updateMonitorState } from './monitor-state.js';
 
 // Source frames remain independent: states are not flattened into screenshots.
