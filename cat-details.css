@@ -1,0 +1,18 @@
+.detail-page{isolation:isolate}.detail-scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}.detail-scroll::-webkit-scrollbar{display:none}.detail-content{position:relative;width:375px}.detail-page .detail-content>div,.detail-page .detail-content>a{width:375px;height:100%}.detail-page p,.detail-page h1,.detail-page h2,.detail-page h3{margin:0}.detail-page p{font-size:inherit}.detail-page [class*="PingFang_SC"]{font-family:"PingFang SC",-apple-system,BlinkMacSystemFont,sans-serif;font-weight:400}.detail-page [class*="PingFang_SC:Medium"]{font-weight:500}.detail-page [class*="PingFang_SC:Semibold"]{font-weight:600}.detail-page [class*="FZLanTingHei-B-GBK"]{font-family:DesignHeading,"PingFang SC",sans-serif;font-weight:700}.detail-page [class*="FZLanTingHei-DB-GBK"]{font-family:DesignMedium,"PingFang SC",sans-serif;font-weight:600}.detail-page [class*="Babycare_type"]{font-family:"Babycare type TEXT","PingFang SC",sans-serif}.detail-page [class*="Babycare_type_TEXT:Medium"]{font-weight:500}.detail-page [class*="Babycare_type_TEXT:Semibold"]{font-weight:600}.detail-page [class*="Babycare_type_TEXT:Bold"]{font-weight:700}.detail-page .col-1{grid-column:1}.detail-page .row-1{grid-row:1}.detail-page [class~="from-[27.527%]"]{--un-gradient-from-position:27.527%}.detail-header{z-index:5}.detail-back-icon{transform:scaleX(-1)}.detail-action{cursor:pointer}.detail-action:focus-visible{outline:2px solid #e10042;outline-offset:2px}.detail-home-indicator{z-index:45;pointer-events:none}.detail-underlay{position:absolute;left:0;top:0;overflow:hidden;pointer-events:none}.detail-modal-dim{position:absolute;inset:0;background:#0009;z-index:30}.detail-modal-panel{position:absolute;inset:0;z-index:40}.personality-close{position:absolute;left:172px;top:556px;width:32px;height:32px;z-index:40}.personality-close img{width:32px;height:32px}
+
+.detail-back-icon{width:24px;height:24px;flex:none}.detail-diary-hit{position:absolute;left:16px;top:725px;width:343px;height:152px;border-radius:24px;background:transparent;z-index:2}
+
+.detail-header::before{content:"";position:absolute;inset:-44px 0 0;background:#f8f7f3;z-index:-1;pointer-events:none}
+
+.detail-end-reply{position:absolute;left:145px;top:749px;width:214px;height:122px;pointer-events:none}.detail-end-responded{position:absolute;left:118px;top:68px;width:80px;height:38px;border:1px solid #eee;border-radius:30px;display:flex;align-items:center;justify-content:center;color:#ccc;font:500 12px/18px "PingFang SC",sans-serif}.detail-end-paws{position:absolute;left:104px;top:12px;width:110px;height:110px}.detail-end-bubble{position:absolute;left:23px;top:18px;width:175px;height:32px;border-radius:16px;background:white;box-shadow:0 2px 12px #0000000a;color:#7b685a;display:flex;align-items:center;justify-content:center;font:500 14px/20px "PingFang SC",sans-serif;white-space:nowrap}.detail-end-bubble::after{content:"";position:absolute;left:122px;top:31.5px;width:18.187px;height:7.5px;background:white;clip-path:polygon(0 0,100% 0,35% 100%)}
+
+.detail-page .detail-content>.detail-end-reply{width:214px;height:122px}
+
+#cat-history .detail-content{overflow:hidden}
+
+.cat-device-detail:not(.is-scrolled) .detail-header::before{background:transparent}
+
+/* Diary panels follow rendered copy while preserving Figma's 24/16px padding. */
+#cat-diary [data-node-id="32:2991"],#cat-pet [data-node-id="32:2505"]{height:auto;display:flow-root;min-height:0}
+#cat-diary [data-node-id="32:2992"],#cat-pet [data-node-id="32:2506"]{height:auto;bottom:0}
+#cat-diary [data-node-id="32:2993"],#cat-pet [data-node-id="32:2507"]{position:relative;left:auto;top:auto;transform:none;translate:none;width:311px;margin:24px auto 16px}

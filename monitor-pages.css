@@ -1,0 +1,102 @@
+@font-face { font-family: 'PingFang SC:Regular'; src: local('PingFang SC Regular'), local('PingFang SC'); font-weight: 400; }
+@font-face { font-family: 'PingFang SC:Medium'; src: local('PingFang SC Medium'), local('PingFang SC'); font-weight: 500; }
+@font-face { font-family: 'PingFang SC:Semibold'; src: local('PingFang SC Semibold'), local('PingFang SC'); font-weight: 600; }
+@font-face { font-family: 'Babycare type TEXT:Bold'; src: local('Babycare type TEXT Bold'), local('BabycaretypeTEXT-Bold'); }
+@font-face { font-family: 'Babycare type TEXT:Medium'; src: local('Babycare type TEXT Medium'), local('BabycaretypeTEXT-Medium'); }
+@font-face { font-family: 'Babycare type TEXT:Semibold'; src: local('Babycare type TEXT Semibold'), local('BabycaretypeTEXT-Semibold'); }
+@font-face { font-family: 'FZLanTingHei-DB-GBK:Regular'; src: local('FZLanTingHei-DB-GBK'); }
+@font-face { font-family: 'FZLanTingHei-B-GBK:Regular'; src: local('FZLanTingHei-B-GBK'); }
+@font-face { font-family: 'FZLanTingHeiS-DB1-GBK:Regular'; src: local('FZLanTingHeiS-DB1-GBK'); }
+@font-face { font-family: 'FZLanTingHeiS-R-GB:Regular'; src: local('FZLanTingHeiS-R-GB'); }
+.monitor-page { overflow: hidden; background: #f7f7f7; }
+#phone:has(> .monitor-page:not([hidden])) > .status-bar { display: none; }
+.monitor-page p, .monitor-page h1, .monitor-page h2, .monitor-page h3 { margin: 0; }
+.monitor-page [data-name="icon_24px/箭头"] { width: 24px; height: 24px; }
+/* The shared top-navigation icon is exported facing right; back navigation faces left. */
+.monitor-page [data-node-id="1:604"] > img { transform: scaleX(-1); }
+.monitor-page .monitor-privacy-layer { pointer-events: none; }
+.monitor-page .monitor-timer-dialog { position: absolute; inset: 0; z-index: 40; }
+.album-date-wheel { position: relative; display: flex !important; flex-direction: row !important; width: 252px; height: 210px; overflow: hidden; }
+.album-date-wheel::before { content: ''; position: absolute; inset: 84px 0 auto; height: 42px; background: white; pointer-events: none; }
+.album-date-column { position: relative; flex: 1; height: 210px; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 84px 0; -webkit-overflow-scrolling: touch; }
+.album-date-column::-webkit-scrollbar { display: none; }
+.album-date-item { display: block; width: 100%; height: 42px; scroll-snap-align: center; color: #999; font: 400 15px/42px 'PingFang SC', sans-serif; text-align: center; }
+.album-date-item.selected { color: #111; font-weight: 600; }
+#monitor-detail .monitor-floating-screen { top: 0; left: 0; z-index: 5; }
+#monitor-detail .monitor-floating-window { position: absolute; left: auto; right: 20px; top: auto; bottom: 72px; z-index: 25; animation: monitor-floating-in .35s ease-out both; }
+@keyframes monitor-floating-in { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { #monitor-detail .monitor-floating-window { animation: none; } }
+.monitor-replay-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+#monitor-event-filter [data-name="icon_16px/select"] img { clip-path: circle(50% at 50% 50%); }
+#monitor-detail .monitor-detail-header-placeholder { width: 375px; height: 88px; flex: none; }
+#monitor-detail .monitor-detail-fixed-header { position: absolute; left: 0; top: 0; width: 375px; z-index: 30; background: #f7f7f7; }
+#monitor-settings .monitor-settings-header-placeholder { width: 375px; height: 88px; flex: none; }
+#monitor-settings .monitor-settings-fixed-header { position: absolute; left: 0; top: 0; width: 375px; z-index: 30; background: #f7f7f7; }
+#monitor-settings .monitor-settings-content { padding-bottom: 54px; }
+#monitor-settings .monitor-settings-fixed-indicator { position: absolute; bottom: 0; left: 0; z-index: 30; background: #f7f7f7; pointer-events: none; }
+.monitor-page [id="node-1_156"] img { clip-path: circle(50% at 50% 50%); }
+/* Red rectangles in the Figma file mark tap regions; they are not visible UI. */
+.monitor-page [class~="bg-[red]"] { background: transparent !important; opacity: 1 !important; pointer-events: none; }
+.monitor-page [class~="bg-[red]"][data-hotspot] { pointer-events: auto; }
+/* Leave the event row's trailing more button separately tappable. */
+#monitor-events [data-node-id="25:20761"] { width: 260px; }
+/* Reassemble the three vector layers exported from Figma component 1:4302. */
+.monitor-page [id="node-1_4302"] > * { visibility: hidden; }
+.monitor-page [id="node-1_4302"]::before,
+.monitor-page [id="node-1_4302"]::after { content: ''; position: absolute; pointer-events: none; }
+.monitor-page [id="node-1_4302"]::before {
+  left: 6.5px; top: 7.212px; width: 19px; height: 17.27px;
+  background: url('assets/monitor/fullscreen-outline.svg') no-repeat;
+}
+.monitor-page [id="node-1_4302"]::after {
+  left: 15.5px; top: 10.423px; width: 5.5px; height: 4.981px;
+  background: url('assets/monitor/fullscreen-corner-1.svg') no-repeat;
+  box-shadow: none;
+}
+.monitor-page [id="node-1_4302"] > .monitor-fullscreen-corner { visibility: visible; position: absolute; left: 10px; top: 15.288px; width: 5.5px; height: 4.981px; transform: rotate(180deg); pointer-events: none; }
+/* Full source component, instead of separately positioned icon fragments. */
+#monitor-detail [id="node-1_4302"] { background: url('assets/monitor/fullscreen-figma.svg') center / 32px 32px no-repeat; }
+#monitor-detail [id="node-1_4302"]::before, #monitor-detail [id="node-1_4302"]::after { content: none; }
+#monitor-detail [id="node-1_4302"] > .monitor-fullscreen-corner { visibility: hidden; }
+/* Source frame widths: 29 + 12 + 34 + 12 = 87px. */
+#monitor-detail [data-node-id="95:34644"] { width: 29px; flex: none; }
+#monitor-detail [data-node-id="95:34647"] { width: 34px; flex: none; }
+#monitor-detail [data-node-id="95:34645"], #monitor-detail [data-node-id="95:34648"] { width: 12px; flex: none; }
+.monitor-scroll { position: absolute; inset: 0; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.monitor-scroll::-webkit-scrollbar { display: none; }
+.monitor-page [data-node-id="97:53483"] { overflow-y: auto; overscroll-behavior: contain; }
+.monitor-page .monitor-date-selected { background: #e10042; border-radius: 30px; }
+.monitor-page[data-node-id="96:39488"] .monitor-scroll,
+.monitor-page[data-node-id="101:73094"] .monitor-scroll {
+  inset: auto; left: 0; top: 0; width: 812px; height: 375px;
+  transform: translateX(375px) rotate(90deg); transform-origin: top left;
+}
+.monitor-page [data-hotspot] { cursor: pointer; }
+.monitor-page [data-hotspot]:focus-visible { outline: 2px solid #e10042; outline-offset: 2px; }
+#monitor-guide-3 [data-node-id="91:28988"] { z-index: 10; pointer-events: auto; }
+#monitor-guide-3 [data-node-id="91:28989"],
+#monitor-guide-3 [data-node-id="91:28995"],
+#monitor-guide-3 [data-node-id="91:28998"] { pointer-events: none; }
+.monitor-page .col-1 { grid-column: 1; }
+.monitor-page .row-1 { grid-row: 1; }
+/* The selected timer icon export includes a rectangular outline outside the circle. */
+#monitor-music-timer-options [id="node-67_25779"] img { clip-path: circle(50% at 50% 50%); }
+
+@keyframes monitor-toast-fade {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.monitor-page .monitor-toast-fading { animation: monitor-toast-fade 1s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .monitor-page .monitor-toast-fading { animation: none; }
+}
+#monitor-album-manage [data-node-id="105:78291"],
+#monitor-album-manage [data-node-id="105:78334"] { display: grid; grid-template-columns: repeat(3, 98px); gap: 8px; width: 311px; justify-content: end; }
+#monitor-album-manage [data-node-id="105:78291"] > div,
+#monitor-album-manage [data-node-id="105:78334"] > div { display: contents; }
+#monitor-album-manage .monitor-action-enabled { background: #2f2f2f; }
+#monitor-album-manage .monitor-action-enabled p { color: white; }
+#monitor-album-grid [data-node-id="100:69621"],
+#monitor-album-grid [data-node-id="100:69655"] { display: grid; grid-template-columns: repeat(3, 98px); gap: 8px; width: 311px; justify-content: end; }
+#monitor-album-grid [data-node-id="100:69621"] > div,
+#monitor-album-grid [data-node-id="100:69655"] > div { display: contents; }

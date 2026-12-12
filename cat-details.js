@@ -1,0 +1,117 @@
+import templates from './detail-templates.js?v=review-1203-r3';
+const names={ 'cat-entry':'AI玩具猫详情首次进入','cat-detail':'AI玩具猫详情','cat-end':'AI玩具猫详情已回应','cat-upgrade':'成长升级弹窗','cat-diary':'心情日记今日','cat-pet':'摸一摸回应','cat-calendar':'心情日记日期选择','cat-history':'心情日记历史记录','cat-growth':'Ta的成长档案','cat-personality':'性格变化总览','cat-share':'分享成长档案'};
+const specs={
+ 'cat-entry':['32:2261',1175,'32:2296','dashboard'],
+ 'cat-detail':['32:2123',1175,'32:2159','dashboard'],
+ 'cat-end':['32:2123',1142,'32:2159','dashboard'],
+ 'cat-diary':['32:2885',1400,'32:3141','cat-detail'],
+ 'cat-pet':['32:2399',1400,'32:2606','cat-end'],
+ 'cat-history':['32:3142',1400,'32:3345','cat-end'],
+ 'cat-growth':['32:3346',1338,'32:3544','cat-end'],
+};
+const node=(parent,id)=>parent.querySelector(`[data-node-id="${id}"]`);
+function action(el,target,label){
+ if(!el)throw Error(`Missing detail action: ${label}`);
+ el.style.pointerEvents='auto';el.dataset.detailRoute=target;el.setAttribute('data-hotspot','');el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',label);el.classList.add('detail-action');
+}
+function normalize(root){
+ root.querySelectorAll('div:empty').forEach(el=>{el.style.pointerEvents='none';});
+ root.querySelectorAll('[data-name]').forEach(el=>{
+  const name=el.getAttribute('data-name');
+  if(name.includes('Status Bar'))el.style.visibility='hidden';
+  if(name.includes('Home Indicator'))el.style.visibility='hidden';
+ });
+ root.querySelectorAll('.cursor-pointer').forEach(el=>el.classList.remove('cursor-pointer'));
+ root.querySelectorAll('img').forEach(el=>{el.draggable=false;});
+}
+function applyCatArt(content){
+ const art=(id,src)=>{const el=node(content,id);if(!el)return;const image=document.createElement('img');image.src=`assets/${src}`;image.alt='';image.draggable=false;Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none'});el.replaceChildren(image);};
+ for(const id of ['32:2170','32:2307'])art(id,'cat-new-avatar.png');
+ for(const id of ['32:3012','32:2519'])art(id,'cat-new-diary.png');
+ art('32:3364','cat-new-growth.png');art('32:3395','cat-new-growth-head.png');art('32:3537','cat-new-weekly.png');
+ art('32:1929','cat-new-diary.png');art('32:3834','cat-new-growth.png');art('32:4190','cat-new-growth.png');art('32:4476','cat-new-avatar.png');
+ for(const id of ['32:2247','32:2384']){const el=node(content,id);if(!el)continue;art(id,'cat-new-main.png');Object.assign(el.style,{left:'48px',top:'240px',width:'280px',height:'400px'});}
+ const bubbles=[
+  [['32:2255','32:2392'],67,192,'得瑟',1],
+  [['32:2256','32:2393'],226,231.0946,'摸摸头',5],
+  [['32:2259','32:2396'],19.7247,381,'碎碎念',2],
+  [['32:2258','32:2395'],40,561,'走路',4],
+  [['32:2257','32:2394'],290.4063,465.089,'摇尾巴',3],
+  [['32:2260','32:2397'],211.9219,597,'···',null],
+ ];
+ for(const [ids,x,y,label,icon] of bubbles)for(const id of ids){const el=node(content,id);if(!el)continue;
+  Object.assign(el.style,{left:`${x}px`,top:`${y}px`,width:'68px',height:'90px',filter:'drop-shadow(0 4px 12px #d9d2c24d)'});
+  const bg=document.createElement('img');bg.src='assets/cat-bubble-0.svg';bg.alt='';Object.assign(bg.style,{position:'absolute',inset:'0',width:'68px',height:'90px',pointerEvents:'none'});
+  const body=document.createElement('div');Object.assign(body.style,{position:'absolute',left:'16px',top:'22px',width:'36px',display:'flex',flexDirection:'column',alignItems:'center',gap:'8px'});
+  if(icon!==null){const graphic=document.createElement('img');graphic.src=`assets/cat-bubble-${icon}.svg`;graphic.alt='';Object.assign(graphic.style,{width:'28px',height:'28px'});body.append(graphic);}
+  else Object.assign(body.style,{height:'54px',justifyContent:'center'});
+  const text=document.createElement('span');text.textContent=label;Object.assign(text.style,{color:'#666',font:icon===null?'500 18px/1.4 "PingFang SC",sans-serif':'400 12px/18px "PingFang SC",sans-serif',textAlign:'center',whiteSpace:'nowrap'});body.append(text);el.replaceChildren(bg,body);
+ }
+}
+function base(id,height){
+ const content=document.createElement('div');content.className='detail-content';content.style.height=`${height}px`;content.innerHTML=templates[id];normalize(content);applyCatArt(content);return content;
+}
+function section(route,source){const page=document.createElement('section');page.id=route;page.className='screen detail-page';page.hidden=true;page.setAttribute('aria-label',names[route]);page.dataset.nodeId=source;return page;}
+const indicator=()=>{const el=document.createElement('div');el.className='home-indicator detail-home-indicator';return el;};
+function page(route){
+ const [id,height,headerID,back]=specs[route],page=section(route,id),scroll=document.createElement('div');scroll.className='detail-scroll';scroll.setAttribute('aria-label',names[route]+'可滚动内容');scroll.tabIndex=0;
+ const content=base(id,height);scroll.append(content);page.append(scroll);
+ const header=node(content,headerID);header.classList.add('detail-header');page.append(header);
+ if(['cat-entry','cat-detail','cat-end','cat-diary','cat-pet','cat-history','cat-growth'].includes(route)){page.classList.add('cat-device-detail');const updateHeader=()=>page.classList.toggle('is-scrolled',scroll.scrollTop>0);scroll.addEventListener('scroll',updateHeader,{passive:true});updateHeader();}
+ const backTarget=header.querySelector('[data-name="icon_24px/箭头"]');if(back)action(backTarget,back,back==='dashboard'?'返回设备首页':'返回猫详情');backTarget.classList.add('detail-back-icon');const backImage=backTarget.querySelector('img');if(backImage)backImage.src='assets/dfd2c.svg';const backParent=backTarget.parentElement;if(backParent?.classList.contains('-scale-y-100'))backParent.style.transform='none';
+ page.append(indicator());
+ if(route==='cat-entry'||route==='cat-detail'||route==='cat-end'){
+  if(route==='cat-end'||route==='cat-detail'){
+   action(node(page,'32:2127'),'cat-growth','查看成长阶段');
+   action(node(page,'32:2160'),'cat-growth','查看成长档案');
+  } else { action(node(page,'32:2265'),'cat-growth','查看成长阶段'); action(node(page,'32:2297'),'cat-growth','查看成长档案'); }
+  const diaryHit=document.createElement('button');diaryHit.type='button';diaryHit.className='detail-diary-hit';diaryHit.dataset.sourceNodeId='32:2225';content.append(diaryHit);action(diaryHit,route==='cat-end'?'cat-pet':'cat-diary','查看Ta的心情日记');
+  if(route==='cat-end'){
+   page.dataset.nodeId='46:8640';node(page,'32:2124').style.height='1142px';
+   node(page,'32:2241').remove();
+   const reply=document.createElement('div');reply.className='detail-end-reply';reply.innerHTML='<span class="detail-end-responded" data-node-id="46:8992">已回应</span><img class="detail-end-paws" src="assets/detail-end-paws.svg" alt=""><span class="detail-end-bubble" data-node-id="46:9004">你的摸摸，MI 收到啦～</span>';content.append(reply);
+  }
+ }
+ if(route==='cat-diary')action(node(page,'32:3009'),'cat-pet','摸一摸Ta');
+ if(route==='cat-pet')action(node(page,'32:2490'),'cat-calendar','选择日记日期');
+ if(route==='cat-history'){
+  const historyLayout=node(content,'32:3230');new ResizeObserver(()=>{if(!page.hidden)content.style.height=(historyLayout.offsetTop+historyLayout.offsetHeight+24)+'px';}).observe(historyLayout);
+  action(node(page,'32:3237'),'cat-pet','回到今天');
+  action(node(page,'32:3247'),'cat-pet','查看今天日记');
+ }
+ if(route==='cat-growth'){
+  action(node(page,'32:3427'),'cat-personality','查看性格变化总览');
+  action(node(page,'I32:3544;3645:78479'),'cat-share','分享成长档案');
+ }
+ return page;
+}
+function modal(route,source,underlay,overlay,rect){
+ const page=section(route,source),back=base(underlay,812);back.classList.add('detail-underlay');back.inert=true;page.append(back);
+ const dim=document.createElement('div');dim.className='detail-modal-dim';page.append(dim);
+ const panel=document.createElement('div');panel.className='detail-modal-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',names[route]);
+ if(rect)Object.assign(panel.style,{left:`${rect[0]}px`,top:`${rect[1]}px`,width:`${rect[2]}px`,height:`${rect[3]}px`});
+ panel.innerHTML=templates[overlay];normalize(panel);applyCatArt(panel);page.append(panel,indicator());return page;
+}
+export function mountCatDetails(){
+ const fragment=document.createDocumentFragment();
+ for(const route of Object.keys(specs))fragment.append(page(route));
+ const upgrade=modal('cat-upgrade','32:4254','32:2261','32:4392');
+ action(node(upgrade,'I32:4475;3581:73311'),'cat-detail','继续陪伴Ta');fragment.append(upgrade);
+ const calendar=modal('cat-calendar','32:2607','32:2399','32:2816',[32,174,311,464]);
+ action(node(calendar,'I32:2884;3581:73324'),'cat-history','确认日记日期');
+ fragment.append(calendar);
+ const personality=modal('cat-personality','32:3550','32:3346','32:3752');
+ const close=document.createElement('button');close.type='button';close.className='personality-close';close.innerHTML='<img src="assets/detail-modal-close.svg" alt="">';action(close,'cat-growth','关闭性格变化总览');personality.append(close);fragment.append(personality);
+ const share=modal('cat-share','32:3881','32:3346','32:4083');action(share.querySelector('.detail-modal-panel [data-name="icon_32px/叉"]'),'cat-growth','关闭分享弹窗');fragment.append(share);
+ document.querySelector('.status-bar').before(fragment);
+ const card=document.querySelector('#dashboard .overview-cat');action(card,'cat-entry','打开AI玩具猫详情');
+ document.querySelector('.preview-controls nav').insertAdjacentHTML('beforeend','<a href="#cat-entry">AI玩具猫详情</a>');
+}
+export function wireCatDetails(){
+ document.querySelector('#phone').addEventListener('click',e=>{
+  const target=e.target.closest('[data-detail-route]');if(!target||target.closest('[inert]'))return;
+  let next=target.dataset.detailRoute;
+  location.hash=next;
+ });
+ document.querySelector('#phone').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-detail-route]')){e.preventDefault();e.target.click();}});
+}

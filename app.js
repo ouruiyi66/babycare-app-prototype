@@ -1,0 +1,275 @@
+import {animateTabChange} from './tab-motion.js';
+import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v=back-left-1';
+import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyPrototypeState,showFirstDeviceGuide,showSceneCompletionGuide} from './prototype-state.js?v=scene-switch-3';
+import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=assistant-sidebar-real-1';
+import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=seat-buckle-gif-1';
+import {mountCatDetails,wireCatDetails} from './cat-details.js?v=cat-bubbles-2';
+import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=cat-welcome-transparent-1';
+import {mountTabScreens} from './tabs.js?v=review-1203-r3';
+import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=scene-switch-3';
+import {fitPhonePreview} from './preview-viewport.js?v=review-1203-r3';
+import {mountMonitorPages,enterMonitorScreen} from './monitor-pages.js?v=settings-fixed-1';
+import {readMonitorState} from './monitor-state.js';
+import {mountOverlayDismiss,hasOverlayMotion,animateOverlayEntry} from './overlay-dismiss.js?v=assistant-sidebar-real-1';
+mountBindingScreens();
+mountTabScreens();
+mountCatDetails();
+mountSeatDetails();
+mountChannel();
+mountProfile();
+mountAssistant(()=>{location.hash=aiReturn;});
+mountMonitorPages();
+mountPrototypeState();
+mountOverlayDismiss();
+document.querySelector('.preview-controls')?.remove();
+fitPhonePreview();
+const screens=[...document.querySelectorAll('.screen')];
+let route='home', previous='home', savedScroll=0,aiReturn='home', hasRendered=false;
+const mainChannels=new Set(['home','dashboard','scenes','scenes-empty','ai','profile','profile-empty']);
+const routeHistory=[];
+function render(afterSeatExit=false){
+  let requested=location.hash.slice(1)||'home';notePrototypeRoute(requested);
+  if(requested==='monitor-privacy')requested='monitor-detail';
+  if(requested==='scenes'&&sessionStorage.getItem('prototype-cat-bound')==='1'&&sessionStorage.getItem('scene-channel-complete')!=='1')requested=sessionStorage.getItem('babycare-test:scene-route')||requested;
+  const next=resolveChannelRoute(resolvePrototypeRoute(requested));
+  if(!screens.some(x=>x.id===next)){location.hash='home';return;}
+  if(afterSeatExit!==true&&transitionProfileScreens(route,next,()=>render(true)))return;
+  if(afterSeatExit!==true&&transitionAssistantScreens(route,next,()=>render(true)))return;
+  if(next==='ai'&&route!=='ai'&&!route.startsWith('assistant-'))aiReturn=route;
+  if(afterSeatExit!==true&&transitionSeatScreens(route,next,()=>render(true)))return;
+  const priorPage=screens.find(x=>x.id===route);
+  syncAssistantSidebar(route,next);
+  const switchingChannels=mainChannels.has(route)&&mainChannels.has(next);
+  const returning=routeHistory.length>1&&routeHistory[routeHistory.length-2]===next;
+  let ghost=null;
+  const special=hasOverlayMotion(next)||hasOverlayMotion(route)||next==='monitor-fullscreen'||route==='monitor-fullscreen'||next==='cat-upgrade'||route==='cat-upgrade'||route.startsWith('seat-tilt')&&next.startsWith('seat-tilt')||Boolean(priorPage?.querySelector('video'));
+  const bindingSteps=['found','connecting','family','name','welcome'];
+  const bindingSlide=bindingSteps.includes(route)&&bindingSteps.includes(next);
+  const slide=hasRendered&&next!==route&&afterSeatExit!==true&&!switchingChannels&&!special&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(slide&&priorPage){ghost=priorPage.cloneNode(true);ghost.removeAttribute('id');ghost.inert=true;ghost.setAttribute('aria-hidden','true');ghost.style.pointerEvents='none';ghost.style.zIndex=bindingSlide?'10':'45';priorPage.parentElement.append(ghost);}
+  if(next!==route){if(returning)routeHistory.pop();else {if(!routeHistory.length)routeHistory.push(route);routeHistory.push(next);if(routeHistory.length>60)routeHistory.shift();}}
+  if(route==='home')savedScroll=document.querySelector('.scroll-content').scrollTop;
+  if(next!==route)previous=route;
+  const tabFrom=route;
+  route=next;screens.forEach(x=>x.hidden=x.id!==route);
+  const page=screens.find(x=>x.id===route);
+  if(hasRendered && tabFrom==='monitor-detail' && route==='monitor-fullscreen' && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const fromFloating=document.querySelector('#monitor-detail').dataset.fullscreenFrom==='floating';
+    page.animate([{transform:`rotate(-90deg) scale(${fromFloating ? .38 : .55})`,opacity:.75},{transform:'rotate(0deg) scale(1)',opacity:1}],{duration:420,easing:'cubic-bezier(.22,.8,.25,1)'});
+  } else if(slide&&bindingSlide&&ghost){
+    const sign=bindingSteps.indexOf(route)>bindingSteps.indexOf(tabFrom)?1:-1;
+    const options={duration:300,easing:'cubic-bezier(.22,.61,.36,1)',fill:'both'};
+    const keepCat=(tabFrom==='family'&&route==='name')||(tabFrom==='name'&&route==='family');
+    const content=screen=>keepCat?[...screen.querySelectorAll(':scope > .flow-scroll > .flow-canvas > :not(.tilted-cat):not(.cat-greeting), :scope > .flow-footer > :not(.home-indicator)')]:[...screen.querySelectorAll(':scope > .flow-scroll > .flow-canvas, :scope > .flow-footer > :not(.home-indicator)')];
+    ghost.style.background='transparent';ghost.querySelectorAll('.flow-footer').forEach(footer=>footer.style.background='transparent');ghost.querySelectorAll('.home-indicator').forEach(indicator=>indicator.style.visibility='hidden');
+    if(keepCat)ghost.querySelectorAll('.tilted-cat,.cat-greeting').forEach(el=>el.style.visibility='hidden');
+    content(page).forEach(el=>el.animate([{translate:`${sign*375}px 0`},{translate:'0 0'}],options));
+    const exits=content(ghost).map(el=>el.animate([{translate:'0 0'},{translate:`${-sign*375}px 0`}],options));
+    Promise.all(exits.map(animation=>animation.finished.catch(()=>{}))).then(()=>ghost.remove());
+  } else if(slide){
+    const sign=returning?-1:1,options={duration:280,easing:'cubic-bezier(.22,.7,.25,1)'};
+    page.animate([{translate:`${sign*24}px 0`,opacity:.84},{translate:'0 0',opacity:1}],options);
+    if(ghost){const animation=ghost.animate([{translate:'0 0',opacity:1},{translate:`${-sign*12}px 0`,opacity:0}],options);animation.finished.catch(()=>{}).finally(()=>ghost.remove());}
+  }
+  if(hasRendered&&tabFrom!==route&&!afterSeatExit)animateOverlayEntry(page,route);
+  hasRendered=true;
+  if(route==='cat-entry'&&sessionStorage.getItem('babycare-test:cat-upgrade-seen')!=='1'){
+    setTimeout(()=>{if(location.hash==='#cat-entry'&&sessionStorage.getItem('babycare-test:cat-upgrade-seen')!=='1'){sessionStorage.setItem('babycare-test:cat-upgrade-seen','1');location.hash='cat-upgrade';}},250);
+  }
+  if(route==='cat-upgrade'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    page.querySelector('.detail-modal-panel')?.animate([{opacity:0,translate:'0 16px',scale:'.96'},{opacity:1,translate:'0 0',scale:'1'}],{duration:300,easing:'cubic-bezier(.2,.75,.25,1)'});
+  }
+  if(route.startsWith('scene-')&&!route.endsWith('-toast')&&route!=='scene-experienced')sessionStorage.setItem('babycare-test:scene-route',route);
+  animateTabChange(tabFrom,route);
+  document.querySelectorAll('.preview-controls a').forEach(a=>{if(a.hash===`#${route}`)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.title=`Babycare · ${screens.find(x=>x.id===route).getAttribute('aria-label')}`;
+  if(route==='home')document.querySelector('.scroll-content').scrollTop=savedScroll;
+  if(isGuideRoute())startAnimation();else stopAnimation();
+  enterBindingScreen(route);
+  enterSeatScreen(route);
+  enterMonitorScreen(route);
+  enterChannelScreen(route);
+  enterAssistantScreen(route);
+  enterProfile(route);
+  applyPrototypeState();
+  showFirstDeviceGuide(route);
+  showSceneCompletionGuide(route);
+}
+addEventListener('hashchange',render);
+document.querySelector('#dashboard .monitor-card').addEventListener('click',()=>{const state=readMonitorState();location.hash=state.sleeping?'monitor-sleep':'monitor-detail';});
+document.querySelector('.close').onclick=()=>{location.hash=aiReturn;};
+document.querySelector('.back').onclick=()=>{location.hash='home';};
+const carousel=document.querySelector('#carousel'), originals=[...carousel.querySelectorAll('.device-card')];
+const cardNames=originals.map(card=>card.querySelector('h2').textContent);
+const carouselCards=[];
+// Nine positions allow the same three cards to enter from either side without crossing the centre.
+for(let slot=0;slot<9;slot++){
+  const card=slot<3?originals[slot]:originals[slot%3].cloneNode(true);
+  if(slot>=3){card.removeAttribute('id');carousel.append(card);}
+  card.dataset.carouselSlot=slot; card.dataset.item=slot%3;
+  carouselCards.push(card);
+}
+const STEP=153, DRAG_THRESHOLD=8;
+let carouselPosition=4, targetPosition=4, down=null, suppressClick=false, carouselAnimation=0;
+const modulo=(value,divisor)=>((value%divisor)+divisor)%divisor;
+function offsetFor(slot,position){return modulo(slot-position+4.5,9)-4.5;}
+function renderCarousel(){
+  carouselCards.forEach(card=>{
+    const offset=offsetFor(Number(card.dataset.carouselSlot),carouselPosition);
+    const distance=Math.abs(offset), side=Math.min(1,distance);
+    const angle=Math.max(-1,Math.min(1,offset))*10;
+    const scale=1-(1-200/230)*side;
+    const fade=Math.max(0,Math.min(1,(1.85-distance)/.35));
+    card.style.transform=`translate(${offset*STEP}px,${side*11.315}px) rotate(${angle}deg) scale(${scale})`;
+    card.style.opacity=String(fade);
+    card.style.zIndex=String(100-Math.round(distance*10));
+    card.dataset.position=String(Math.round(offset));
+    const visible=distance<1.5;
+    card.inert=!visible;
+    card.setAttribute('aria-hidden',String(!visible));
+    card.setAttribute('aria-current',String(visible && distance<.5));
+  });
+  const item=modulo(Math.round(targetPosition),3);
+  document.querySelector('#carousel-status').textContent=`${cardNames[item]}，${item+1} / 3`;
+}
+function animateCarousel(to){
+  cancelAnimationFrame(carouselAnimation);
+  targetPosition=to;
+  const from=carouselPosition, distance=to-from;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(distance)<.001){carouselPosition=to;renderCarousel();return;}
+  const started=performance.now(), duration=210;
+  function tick(now){
+    const t=Math.min(1,(now-started)/duration), eased=1-Math.pow(1-t,3);
+    carouselPosition=from+distance*eased; renderCarousel();
+    if(t<1) carouselAnimation=requestAnimationFrame(tick);
+    else {carouselPosition=modulo(to,9);targetPosition=carouselPosition;renderCarousel();}
+  }
+  carouselAnimation=requestAnimationFrame(tick);
+}
+function move(direction){if(direction)animateCarousel(Math.round(targetPosition)+(direction>0?1:-1));}
+function settleDrag(event,cancelled=false){
+  if(!down || (event?.pointerId!==undefined && event.pointerId!==down.id)) return;
+  const gesture=down;down=null;
+  const scale=document.querySelector('#phone').getBoundingClientRect().width/375 || 1;
+  const finalX=event?.clientX ?? gesture.lastX;
+  const finalDx=(finalX-gesture.x)/scale;
+  const lastDx=(gesture.lastX-gesture.x)/scale;
+  const dx=Math.abs(lastDx)>Math.abs(finalDx)?lastDx:finalDx;
+  carousel.classList.remove('dragging');
+  const next=gesture.axis==='x' && Math.abs(dx)>=DRAG_THRESHOLD && (!cancelled || gesture.movedHorizontally)
+    ? gesture.start+(dx<0?1:-1):gesture.start;
+  animateCarousel(next);
+}
+carousel.addEventListener('pointerdown',event=>{
+  if(event.button!==0 || down)return;
+  cancelAnimationFrame(carouselAnimation);
+  const start=Math.round(targetPosition);
+  down={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,start,origin:carouselPosition,axis:null,movedHorizontally:false};
+  suppressClick=false;
+});
+carousel.addEventListener('pointermove',event=>{
+  if(!down || event.pointerId!==down.id)return;
+  if(event.pointerType==='mouse' && event.buttons===0){settleDrag(event);return;}
+  down.lastX=event.clientX;
+  const scale=document.querySelector('#phone').getBoundingClientRect().width/375 || 1;
+  const dx=(event.clientX-down.x)/scale,dy=(event.clientY-down.y)/scale;
+  if(Math.hypot(dx,dy)>4)suppressClick=true;
+  if(down.axis!=='x' && Math.abs(dx)>=4 && Math.abs(dx)>=Math.abs(dy)*.5)down.axis='x';
+  else if(!down.axis && Math.abs(dy)>=12 && Math.abs(dy)>Math.abs(dx)/.5)down.axis='y';
+  if(down.axis==='x'){
+    if(!carousel.hasPointerCapture(event.pointerId))carousel.setPointerCapture(event.pointerId);
+    carousel.classList.add('dragging');
+    down.movedHorizontally=true;
+    carouselPosition=down.origin-Math.max(-1,Math.min(1,dx/STEP));renderCarousel();
+  }
+});
+window.addEventListener('pointerup',event=>settleDrag(event),true);
+window.addEventListener('pointercancel',event=>settleDrag(event,true),true);
+carousel.addEventListener('lostpointercapture',event=>settleDrag(event,true));
+window.addEventListener('blur',()=>settleDrag(null,true));
+carousel.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowRight'?1:-1);}});
+carousel.addEventListener('wheel',event=>{if(Math.abs(event.deltaX)>Math.abs(event.deltaY)&&Math.abs(event.deltaX)>15){event.preventDefault();if(!carousel.wheelLocked){move(event.deltaX>0?1:-1);carousel.wheelLocked=true;setTimeout(()=>carousel.wheelLocked=false,350);}}},{passive:false});
+carousel.addEventListener('click',event=>{
+  const card=event.target.closest('.device-card');if(!card || !carousel.contains(card))return;
+  event.stopPropagation();
+  if(suppressClick){suppressClick=false;return;}
+  const offset=offsetFor(Number(card.dataset.carouselSlot),carouselPosition);
+  if(Math.abs(offset)>.5){move(offset>0?1:-1);return;}
+  if(card.dataset.device==='cat')location.hash='prepare';
+});
+renderCarousel();
+// Shared prototype hint: every active screen exposes all of its actionable targets.
+// Native controls are automatic; custom targets can opt in with data-hotspot.
+const hotspotSelector='a[href],button:not(:disabled),input:not(:disabled):not([type="hidden"]),select:not(:disabled),textarea:not(:disabled),[role="button"],[data-hotspot]';
+const hintLayer=document.createElement('div');
+hintLayer.className='hotspot-layer';hintLayer.setAttribute('aria-hidden','true');document.querySelector('#phone').append(hintLayer);
+let tapOrigin=null,tapMoved=false,hintAnimation=null;
+function clearHints(){hintAnimation?.cancel();hintAnimation=null;hintLayer.replaceChildren();}
+function interactiveTarget(target){return target.closest(hotspotSelector);}
+function showHints(screen){
+  clearHints();
+  const phoneBounds=document.querySelector('#phone').getBoundingClientRect();
+  const screenBounds=screen.getBoundingClientRect();
+  const scale=phoneBounds.width/375;
+  const fragments=document.createDocumentFragment();
+  screen.querySelectorAll(hotspotSelector).forEach(target=>{
+    if(screen.id === 'monitor-album' && target.getAttribute('data-node-id') === 'I100:69413;7900:200655')return;
+    const parentTarget=target.parentElement.closest(hotspotSelector);
+    if(parentTarget&&screen.contains(parentTarget))return;
+    if(target.closest('[hidden],[inert],[aria-disabled="true"]'))return;
+    const style=getComputedStyle(target),bounds=target.getBoundingClientRect();
+    if(style.display==='none'||style.visibility==='hidden'||bounds.width===0||bounds.height===0)return;
+    if(bounds.right<=screenBounds.left||bounds.left>=screenBounds.right||bounds.bottom<=screenBounds.top||bounds.top>=screenBounds.bottom)return;
+    const cx=(Math.max(bounds.left,screenBounds.left)+Math.min(bounds.right,screenBounds.right))/2,cy=(Math.max(bounds.top,screenBounds.top)+Math.min(bounds.bottom,screenBounds.bottom))/2;
+    const topmost=document.elementFromPoint(cx,cy);if(!topmost||!(target===topmost||target.contains(topmost)))return;
+    const marker=document.createElement('span');marker.className='hotspot-marker';
+    Object.assign(marker.style,{left:`${(bounds.left-phoneBounds.left)/scale}px`,top:`${(bounds.top-phoneBounds.top)/scale}px`,width:`${bounds.width/scale}px`,height:`${bounds.height/scale}px`,borderRadius:style.borderRadius,clipPath:style.clipPath});
+    fragments.append(marker);
+  });
+  hintLayer.append(fragments);
+  if(!hintLayer.childElementCount)return;
+  hintAnimation=hintLayer.animate([{opacity:0},{opacity:1,offset:.2},{opacity:1,offset:.55},{opacity:0}],{duration:550,easing:'ease-out'});
+}
+const phone=document.querySelector('#phone');
+phone.addEventListener('pointerdown',e=>{clearHints();tapOrigin={x:e.clientX,y:e.clientY};tapMoved=false;},{capture:true});
+phone.addEventListener('pointermove',e=>{if(tapOrigin&&Math.hypot(e.clientX-tapOrigin.x,e.clientY-tapOrigin.y)>8)tapMoved=true;},{capture:true});
+phone.addEventListener('pointercancel',()=>{tapMoved=true;tapOrigin=null;},{capture:true});
+phone.addEventListener('scroll',()=>{tapMoved=true;clearHints();},{capture:true,passive:true});
+phone.addEventListener('click',e=>{
+  const screen=e.target.closest('.screen');
+  if(!screen||screen.hidden||tapMoved||interactiveTarget(e.target)||e.defaultPrevented)return;
+  showHints(screen);
+});
+addEventListener('hashchange',clearHints);
+addEventListener('resize',clearHints);
+// Original After Effects sequence, 121 frames at 24 fps; local WebP files preserve alpha.
+const canvas=document.querySelector('#guide-animation'),ctx=canvas.getContext('2d'),frames=new Map(),pendingFrames=new Map(),animationStage=canvas.closest('.animation-stage');
+function isGuideRoute(){return route==='ai'||route==='assistant-07';}
+function positionGuide(){if(route==='assistant-07'){const host=document.querySelector('#assistant-07 [data-name="IP+云"]');host.style.pointerEvents='none';host.append(animationStage);}else document.querySelector('#ai .ai-bg').after(animationStage);}
+let raf=0,start=0,currentFrame=-1,animationGeneration=0,frameAbort=null;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)'),checkpoint=new URLSearchParams(location.search).get('frame');
+const FRAME_COUNT=121,FRAME_CACHE_LIMIT=16,FRAME_LOOKAHEAD=8;
+function draw(i){const im=frames.get(i);if(!im)return;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);canvas.dataset.frame=i;currentFrame=i;}
+function loadFrame(i,generation=animationGeneration){
+ if(frames.has(i))return Promise.resolve();if(pendingFrames.has(i))return pendingFrames.get(i);
+ const task=fetch(`assets/animation/${String(i).padStart(3,'0')}.webp`,{signal:frameAbort?.signal}).then(r=>{if(!r.ok)throw new Error('Animation frame unavailable');return r.blob();}).then(blob=>createImageBitmap(blob)).then(bitmap=>{
+  if(generation!==animationGeneration){bitmap.close();return;}frames.set(i,bitmap);
+  while(frames.size>FRAME_CACHE_LIMIT){const oldest=frames.keys().next().value;frames.get(oldest).close();frames.delete(oldest);}
+  canvas.dataset.cachedFrames=String(frames.size);
+ }).catch(error=>{if(error.name!=='AbortError'&&generation===animationGeneration)console.warn('Animation frame',i,error.message);}).finally(()=>{if(generation===animationGeneration)pendingFrames.delete(i);});
+ pendingFrames.set(i,task);return task;
+}
+function prefetchFrames(i){for(let k=0;k<FRAME_LOOKAHEAD;k++)loadFrame((i+k)%FRAME_COUNT);}
+function tick(t){if(!isGuideRoute()||document.hidden)return;if(!start)start=t;const i=Math.floor((t-start)*24/1000)%FRAME_COUNT;if(i!==currentFrame)draw(i);prefetchFrames(i);raf=requestAnimationFrame(tick);}
+async function startAnimation(){
+ stopAnimation();positionGuide();const generation=animationGeneration;frameAbort=new AbortController();
+ if(checkpoint!==null||reduced.matches){const i=checkpoint===null?0:Math.max(0,Math.min(120,Number(checkpoint)||0));await loadFrame(i,generation);if(generation===animationGeneration&&isGuideRoute())draw(i);return;}
+ await Promise.all(Array.from({length:FRAME_LOOKAHEAD},(_,i)=>loadFrame(i,generation)));
+ if(generation!==animationGeneration||!isGuideRoute())return;start=0;currentFrame=-1;draw(0);raf=requestAnimationFrame(tick);
+}
+function stopAnimation(){cancelAnimationFrame(raf);raf=0;animationGeneration++;frameAbort?.abort();frameAbort=null;for(const bitmap of frames.values())bitmap.close();frames.clear();pendingFrames.clear();canvas.dataset.cachedFrames='0';}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAnimation();else if(isGuideRoute())startAnimation();});
+reduced.addEventListener('change',()=>{if(isGuideRoute())startAnimation();});
+wireBindingScreens();
+wireCatDetails();
+render();
