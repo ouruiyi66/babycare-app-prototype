@@ -10,7 +10,7 @@ html,body{margin:0;height:100%;background:#e8e8e8;font-family:-apple-system,Blin
 #home [data-node-id="I57:14262;1272:59710"] .glass-fallback{display:none}
 #home [data-node-id="I57:14262;1272:59711"] [data-name="background"]{background:linear-gradient(145deg,#e4ddd9 0%,#f2ede9 100%);border:1px solid rgba(255,255,255,.9);box-shadow:0 0 0 .5px rgba(155,145,138,.26),0 3px 8px rgba(0,0,0,.10),inset 0 1px 2px rgba(255,255,255,.8)}
 /* Fade the transparent lower edge of the supplied animation into the page background. */
-#intro-animation{-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent 76%);mask-image:linear-gradient(to bottom,#000 70%,transparent 76%)}
+#intro-animation,#intro-poster{-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent 76%);mask-image:linear-gradient(to bottom,#000 70%,transparent 76%)}
 /* Remove misplaced fallback layers; the source cards already contain their Figma shadows. */
 #home .glass-fallback{display:none}
 #home [data-node-id="I57:14261;1272:59711"] [data-name="background"],
