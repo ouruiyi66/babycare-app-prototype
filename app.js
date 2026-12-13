@@ -32,7 +32,8 @@ const bindingArtwork={
  connecting:['4d107.svg','47ed7.svg','53f2e.webp','ca8df.svg','55cd5.webp'],
  family:['4fdce.lossless.webp','400e9.lossless.webp','6c973.svg','a317e.svg','80516.svg','9e11a.svg','6f543.svg'],
  name:['4fdce.lossless.webp','400e9.lossless.webp','6c973.svg','a317e.svg'],
- welcome:['cat-welcome-transparent.webp']
+ welcome:['cat-welcome-transparent.webp'],
+ 'monitor-detail':['monitor/d3b36a66034059ca.png','monitor/b0796944ae1a4f9d.svg','monitor/597570b2c1d5330a.svg','monitor/c971be58c916f883.svg','monitor/f237e55fefa33223.svg','monitor/eac3d3f7395e8379.svg','monitor/85152b32f85e8be4.svg']
 };
 const artworkReady=new Set(),artworkPending=new Map();let waitingRoute='';
 function clearArtworkNotice(){document.getElementById('binding-artwork-notice')?.remove();}
