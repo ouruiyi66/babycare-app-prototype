@@ -2,7 +2,7 @@ import {animateTabChange} from './tab-motion.js';
 import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v=mobile-opt-1';
 import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyPrototypeState,showFirstDeviceGuide,showSceneCompletionGuide} from './prototype-state.js?v=scene-switch-3';
 import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=mobile-opt-1';
-import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=seat-buckle-underlay-2';
+import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=seat-alert-restore-1';
 import {mountCatDetails,wireCatDetails} from './cat-details.js?v=mobile-opt-1';
 import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=mobile-opt-1';
 import {mountTabScreens} from './tabs.js?v=mobile-opt-1';
@@ -60,10 +60,8 @@ function render(afterSeatExit=false){
   } else if(slide&&bindingSlide&&ghost){
     const sign=bindingSteps.indexOf(route)>bindingSteps.indexOf(tabFrom)?1:-1;
     const options={duration:300,easing:'cubic-bezier(.22,.61,.36,1)',fill:'both'};
-    const keepCat=(tabFrom==='family'&&route==='name')||(tabFrom==='name'&&route==='family');
-    const content=screen=>keepCat?[...screen.querySelectorAll(':scope > .flow-scroll > .flow-canvas > :not(.tilted-cat):not(.cat-greeting), :scope > .flow-footer > :not(.home-indicator)')]:[...screen.querySelectorAll(':scope > .flow-scroll > .flow-canvas, :scope > .flow-footer > :not(.home-indicator)')];
+    const content=screen=>[...screen.querySelectorAll(':scope > .flow-scroll > .flow-canvas, :scope > .flow-footer > :not(.home-indicator)')];
     ghost.style.background='transparent';ghost.querySelectorAll('.flow-footer').forEach(footer=>footer.style.background='transparent');ghost.querySelectorAll('.home-indicator').forEach(indicator=>indicator.style.visibility='hidden');
-    if(keepCat)ghost.querySelectorAll('.tilted-cat,.cat-greeting').forEach(el=>el.style.visibility='hidden');
     content(page).forEach(el=>el.animate([{translate:`${sign*375}px 0`},{translate:'0 0'}],options));
     const exits=content(ghost).map(el=>el.animate([{translate:'0 0'},{translate:`${-sign*375}px 0`}],options));
     Promise.all(exits.map(animation=>animation.finished.catch(()=>{}))).then(()=>ghost.remove());
