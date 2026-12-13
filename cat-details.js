@@ -29,7 +29,7 @@ function applyCatArt(content){
  for(const id of ['32:2170','32:2307'])art(id,'cat-new-avatar.png');
  for(const id of ['32:3012','32:2519'])art(id,'cat-new-diary.png');
  art('32:3364','cat-new-growth.png');art('32:3395','cat-new-growth-head.png');art('32:3537','cat-new-weekly.png');
- art('32:1929','cat-new-diary.png');art('32:3834','cat-new-growth.png');art('32:4190','cat-new-growth.png');art('32:4476','cat-new-avatar.png');
+ art('32:1929','cat-new-growth-head.png');art('32:3834','cat-new-growth.png');art('32:4190','cat-new-growth.png');art('32:4476','cat-upgrade-transparent.png');
  for(const id of ['32:2247','32:2384']){const el=node(content,id);if(!el)continue;art(id,'cat-new-main.png');Object.assign(el.style,{left:'48px',top:'240px',width:'280px',height:'400px'});}
  const bubbles=[
   [['32:2255','32:2392'],67,192,'得瑟',1],
@@ -55,7 +55,7 @@ function section(route,source){const page=document.createElement('section');page
 const indicator=()=>{const el=document.createElement('div');el.className='home-indicator detail-home-indicator';return el;};
 function page(route){
  const [id,height,headerID,back]=specs[route],page=section(route,id),scroll=document.createElement('div');scroll.className='detail-scroll';scroll.setAttribute('aria-label',names[route]+'可滚动内容');scroll.tabIndex=0;
- const content=base(id,height);scroll.append(content);page.append(scroll);
+ const content=base(id,height);if(['cat-detail','cat-end'].includes(route)){const stage=node(content,'I32:2133;930:19589');if(stage)stage.textContent='成年期';}if(route==='cat-growth'){const stage=node(content,'I32:3379;930:19589');if(stage)stage.textContent='成年期';const progress=node(content,'32:3394'),head=node(content,'32:3395');if(progress)progress.style.width='309px';if(head)head.style.marginLeft='273px';const adult=node(content,'32:3408');if(adult){const sides=adult.querySelectorAll('img');if(sides[0])sides[0].src='assets/708e9.svg';if(sides[1])sides[1].src='assets/4d0c1.svg';const bg=node(adult,'I32:3408;930:19586'),label=node(adult,'I32:3408;930:19589');if(bg)bg.style.background='rgba(229,222,209,.5)';if(label)label.style.color='#7b685a';}}scroll.append(content);page.append(scroll);
  const header=node(content,headerID);header.classList.add('detail-header');page.append(header);
  if(['cat-entry','cat-detail','cat-end','cat-diary','cat-pet','cat-history','cat-growth'].includes(route)){page.classList.add('cat-device-detail');const updateHeader=()=>page.classList.toggle('is-scrolled',scroll.scrollTop>0);scroll.addEventListener('scroll',updateHeader,{passive:true});updateHeader();}
  const backTarget=header.querySelector('[data-name="icon_24px/箭头"]');if(back)action(backTarget,back,back==='dashboard'?'返回设备首页':'返回猫详情');backTarget.classList.add('detail-back-icon');const backImage=backTarget.querySelector('img');if(backImage)backImage.src='assets/dfd2c.svg';const backParent=backTarget.parentElement;if(backParent?.classList.contains('-scale-y-100'))backParent.style.transform='none';
@@ -66,6 +66,8 @@ function page(route){
    action(node(page,'32:2160'),'cat-growth','查看成长档案');
   } else { action(node(page,'32:2265'),'cat-growth','查看成长阶段'); action(node(page,'32:2297'),'cat-growth','查看成长档案'); }
   const diaryHit=document.createElement('button');diaryHit.type='button';diaryHit.className='detail-diary-hit';diaryHit.dataset.sourceNodeId='32:2225';content.append(diaryHit);action(diaryHit,route==='cat-end'?'cat-pet':'cat-diary','查看Ta的心情日记');
+  if(route!=='cat-end'){const pet=document.createElement('button');pet.type='button';pet.className='detail-pet-hit';content.append(pet);action(pet,'cat-end','摸一摸Ta');}
+  const head=node(content,route==='cat-entry'?'32:2393':'32:2256');if(head){head.dataset.hotspot='';head.setAttribute('role','button');head.tabIndex=0;head.setAttribute('aria-label','摸摸头');let restoreTimer;const play=()=>{const ids=route==='cat-entry'?['32:2392','32:2394','32:2395','32:2396','32:2397']:['32:2255','32:2257','32:2258','32:2259','32:2260'];const others=ids.map(id=>node(content,id)).filter(Boolean);clearTimeout(restoreTimer);others.forEach(el=>{el.style.opacity='0';el.style.pointerEvents='none';});const cat=node(content,route==='cat-entry'?'32:2384':'32:2247');cat?.animate([{transform:'rotate(0deg)'},{transform:'rotate(-3deg)'},{transform:'rotate(3deg)'},{transform:'rotate(0deg)'}],{duration:480,easing:'ease-in-out'});restoreTimer=setTimeout(()=>others.forEach(el=>{el.style.opacity='';el.style.pointerEvents='';}),1000);};head.addEventListener('click',play);head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});}
   if(route==='cat-end'){
    page.dataset.nodeId='46:8640';node(page,'32:2124').style.height='1142px';
    node(page,'32:2241').remove();
@@ -98,8 +100,10 @@ export function mountCatDetails(){
  const upgrade=modal('cat-upgrade','32:4254','32:2261','32:4392');
  action(node(upgrade,'I32:4475;3581:73311'),'cat-detail','继续陪伴Ta');fragment.append(upgrade);
  const calendar=modal('cat-calendar','32:2607','32:2399','32:2816',[32,174,311,464]);
- action(node(calendar,'I32:2884;3581:73324'),'cat-history','确认日记日期');
- fragment.append(calendar);
+ const confirm=node(calendar,'I32:2884;3581:73324');action(confirm,'cat-pet','确认日记日期');
+ const day4=node(calendar,'32:2853'),day5=node(calendar,'32:2854');const chooseDay=day=>{calendar.dataset.selectedDay=day;const mood=day4.querySelector('img');if(mood)mood.src=day==='4'?'assets/3bf81.svg':'assets/38795.svg';confirm.dataset.detailRoute=day==='4'?'cat-history':'cat-pet';day4.setAttribute('aria-pressed',String(day==='4'));day5.setAttribute('aria-pressed',String(day==='5'));};
+ for(const [el,day] of [[day4,'4'],[day5,'5']]){el.setAttribute('role','button');el.tabIndex=0;el.dataset.hotspot='';el.setAttribute('aria-label',day==='4'?'选择8月4日':'选择今天8月5日');el.addEventListener('click',()=>chooseDay(day));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseDay(day);}});}
+ chooseDay('5');addEventListener('hashchange',()=>{if(location.hash==='#cat-calendar')chooseDay('5');});fragment.append(calendar);
  const personality=modal('cat-personality','32:3550','32:3346','32:3752');
  const close=document.createElement('button');close.type='button';close.className='personality-close';close.innerHTML='<img src="assets/detail-modal-close.svg" alt="">';action(close,'cat-growth','关闭性格变化总览');personality.append(close);fragment.append(personality);
  const share=modal('cat-share','32:3881','32:3346','32:4083');action(share.querySelector('.detail-modal-panel [data-name="icon_32px/叉"]'),'cat-growth','关闭分享弹窗');fragment.append(share);

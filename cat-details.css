@@ -16,3 +16,9 @@
 #cat-diary [data-node-id="32:2991"],#cat-pet [data-node-id="32:2505"]{height:auto;display:flow-root;min-height:0}
 #cat-diary [data-node-id="32:2992"],#cat-pet [data-node-id="32:2506"]{height:auto;bottom:0}
 #cat-diary [data-node-id="32:2993"],#cat-pet [data-node-id="32:2507"]{position:relative;left:auto;top:auto;transform:none;translate:none;width:311px;margin:24px auto 16px}
+
+.detail-pet-hit{position:absolute;left:238px;top:817px;width:105px;height:38px;border:0;border-radius:24px;background:transparent;z-index:3}
+
+#cat-calendar[data-selected-day="5"] [data-node-id="I32:2853;3759:36606"]{background:transparent!important}#cat-calendar[data-selected-day="5"] [data-node-id="I32:2853;3759:36563"]{color:#111!important}#cat-calendar[data-selected-day="5"] [data-node-id="32:2854"]{background:#7292c2;border-radius:1000px;color:white!important;width:32px!important;padding:4px}#cat-calendar[data-selected-day="5"] [data-node-id="I32:2854;3759:36529"]{color:white!important}
+
+#cat-calendar [data-node-id="32:2853"]{background:transparent!important}

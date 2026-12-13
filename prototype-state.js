@@ -9,7 +9,7 @@ export function resolvePrototypeRoute(route){
  const state=overallState();
  if(route==='home'||route==='dashboard')return state>0?'dashboard':'home';
  if(route==='scenes'||route==='scenes-empty')return state>0?'scenes':'scenes-empty';
- if(route==='profile'||route==='profile-empty')return state>=2?'profile':'profile-empty';
+ if(route==='profile'||route==='profile-empty')return state>=1?'profile':'profile-empty';
  return route;
 }
 const originals=new WeakMap();
@@ -20,8 +20,9 @@ export function applyPrototypeState(){
  phone.querySelectorAll('.screen').forEach(page=>{
   const id=page.id;
   const scene=id==='scenes'||id==='scenes-empty'||id.startsWith('scene-');
-  const later=id==='ai'||id==='profile'||id==='profile-empty'||id.startsWith('profile-')||id.startsWith('assistant-');
-  page.toggleAttribute('data-prototype-locked', (scene&&state<1)||(later&&state<2));
+  const ai=id==='ai';
+  const profile=id==='profile'||id==='profile-empty'||id.startsWith('profile-');
+  page.toggleAttribute('data-prototype-locked', (scene&&state<1)||(profile&&state<1)||(ai&&state<2));
  });
  phone.querySelectorAll('.screen .bottom nav a').forEach(a=>{a.removeAttribute('aria-disabled');a.removeAttribute('tabindex');});
 }
@@ -29,7 +30,7 @@ export function showFirstDeviceGuide(route){
  if(route!=='home'||overallState()!==0||sessionStorage.getItem('babycare-test:home-guide-pending')!=='1'||sessionStorage.getItem('babycare-test:home-guide-seen')==='1')return;
  const phone=document.querySelector('#phone');if(!phone||phone.querySelector('.first-device-guide'))return;
  const guide=document.createElement('div');guide.className='first-device-guide';guide.setAttribute('role','dialog');guide.setAttribute('aria-modal','true');guide.setAttribute('aria-label','连接第一台设备');
- guide.innerHTML='<div class="first-device-guide-content"><p><span class="first-device-guide-highlight">连接第一台设备，</span><br>开启设备控制与智能场景体验</p><img class="first-device-guide-underline" src="assets/home-guide-underline.svg" alt=""><button type="button">我知道了</button></div>';
+ guide.innerHTML='<div class="first-device-guide-content"><p><span class="first-device-guide-highlight">连接第一台设备</span><br>开启设备控制与智能场景体验</p><img class="first-device-guide-underline" src="assets/home-guide-underline.svg" alt=""><button type="button">我知道了</button></div>';
  phone.append(guide);const button=guide.querySelector('button');button.addEventListener('click',()=>{sessionStorage.setItem('babycare-test:home-guide-seen','1');sessionStorage.removeItem('babycare-test:home-guide-pending');guide.remove();});
 }
 export function showSceneCompletionGuide(route){
@@ -41,7 +42,7 @@ export function showSceneCompletionGuide(route){
 }
 export function mountPrototypeState(){
  const phone=document.querySelector('#phone');
- let toastTimer=0;const showConnectToast=(message='先回首页连接设备，其他功能马上解锁哦～')=>{let toast=phone.querySelector('.connect-device-toast');if(!toast){toast=document.createElement('div');toast.className='connect-device-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');phone.append(toast);}toast.textContent=message;toast.classList.remove('is-visible');void toast.offsetWidth;toast.classList.add('is-visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('is-visible'),1000);};
+ let toastTimer=0;const showConnectToast=(message='先回首页连接设备，其他功能马上解锁哦～')=>{let toast=phone.querySelector('.connect-device-toast');if(!toast){toast=document.createElement('div');toast.className='connect-device-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');phone.append(toast);}toast.textContent=message;toast.classList.remove('is-visible');void toast.offsetWidth;toast.classList.add('is-visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('is-visible'),2400);};
  const blocked=e=>{
   const page=e.target.closest('.screen[data-prototype-locked]');
   if(!page || e.target.closest('.bottom nav') || (page.id==='ai' && e.target.closest('.close')))return false;
@@ -50,6 +51,6 @@ export function mountPrototypeState(){
  const sceneHome=e=>{const page=e.target.closest('.screen');return page&&['scenes','scene-template-home','scene-created-home','scene-saved-home','scene-experienced'].includes(page.id)?page:null;};
  const sceneRestricted=e=>{if(overallState()!==1||!sceneHome(e)||e.target.closest('.bottom nav'))return false;return sceneGuideStage()===0?!e.target.closest('.scene-art-center'):!e.target.closest('.scene-plus');};
  phone.addEventListener('pointerdown',e=>{if(blocked(e)||sceneRestricted(e)||(overallState()===1&&sceneGuideStage()===0&&sceneHome(e)&&e.target.closest('.scene-art-center')))e.stopPropagation();},true);
- phone.addEventListener('click',e=>{const page=e.target.closest('.screen[data-prototype-locked]');const unboundPage=overallState()===0&&page&&!e.target.closest('.bottom nav')&&!(page.id==='ai'&&e.target.closest('.close'));const lockedLater=overallState()===1&&page&&!e.target.closest('.bottom nav')&&!(page.id==='ai'&&e.target.closest('.close'));if(unboundPage||lockedLater){e.preventDefault();e.stopImmediatePropagation();showConnectToast(lockedLater?'先去智能场景完成设置，其他功能马上解锁哦～':undefined);return;}if(blocked(e)||sceneRestricted(e)){e.preventDefault();e.stopImmediatePropagation();}},true);
- phone.addEventListener('keydown',e=>{if(overallState()===1&&sceneHome(e)&&e.target.closest('.scene-carousel')&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();return;}if(['Enter',' '].includes(e.key)&&(blocked(e)||sceneRestricted(e))){e.preventDefault();e.stopImmediatePropagation();if(overallState()===0)showConnectToast();else if(blocked(e))showConnectToast('先去智能场景完成设置，其他功能马上解锁哦～');}},true);
+ phone.addEventListener('click',e=>{const page=e.target.closest('.screen[data-prototype-locked]');const unboundPage=overallState()===0&&page&&!e.target.closest('.bottom nav')&&!(page.id==='ai'&&e.target.closest('.close'));const lockedLater=overallState()===1&&page&&!e.target.closest('.bottom nav')&&!(page.id==='ai'&&e.target.closest('.close'));if(unboundPage||lockedLater){e.preventDefault();e.stopImmediatePropagation();showConnectToast(lockedLater?'完成智能场景后解锁～':undefined);return;}if(blocked(e)||sceneRestricted(e)){e.preventDefault();e.stopImmediatePropagation();}},true);
+ phone.addEventListener('keydown',e=>{if(overallState()===1&&sceneHome(e)&&e.target.closest('.scene-carousel')&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();return;}if(['Enter',' '].includes(e.key)&&(blocked(e)||sceneRestricted(e))){e.preventDefault();e.stopImmediatePropagation();if(overallState()===0)showConnectToast();else if(blocked(e))showConnectToast('完成智能场景后解锁～');}},true);
 }

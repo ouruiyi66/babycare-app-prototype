@@ -7,7 +7,7 @@ import {mountCatDetails,wireCatDetails} from './cat-details.js?v=mobile-opt-1';
 import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=mobile-opt-1';
 import {mountTabScreens} from './tabs.js?v=mobile-opt-1';
 import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=mobile-opt-1';
-import {fitPhonePreview} from './preview-viewport.js?v=review-1203-r3';
+import {fitPhonePreview} from './preview-viewport.js?v=mobile-width-1';
 import {mountMonitorPages,enterMonitorScreen} from './monitor-pages.js?v=mobile-opt-1';
 import {readMonitorState} from './monitor-state.js';
 import {mountOverlayDismiss,hasOverlayMotion,animateOverlayEntry} from './overlay-dismiss.js?v=mobile-opt-1';
@@ -30,7 +30,7 @@ const routeHistory=[];
 function render(afterSeatExit=false){
   let requested=location.hash.slice(1)||'home';notePrototypeRoute(requested);
   if(requested==='monitor-privacy')requested='monitor-detail';
-  if(requested==='scenes'&&sessionStorage.getItem('prototype-cat-bound')==='1'&&sessionStorage.getItem('scene-channel-complete')!=='1')requested=sessionStorage.getItem('babycare-test:scene-route')||requested;
+  if(requested==='scenes'&&sessionStorage.getItem('prototype-cat-bound')==='1'&&sessionStorage.getItem('scene-channel-complete')!=='1'){const savedScene=sessionStorage.getItem('babycare-test:scene-route');if(['scene-template-home','scene-created-home','scene-saved-home','scene-experienced'].includes(savedScene))requested=savedScene;}
   const next=resolveChannelRoute(resolvePrototypeRoute(requested));
   if(!screens.some(x=>x.id===next)){location.hash='home';return;}
   if(afterSeatExit!==true&&transitionProfileScreens(route,next,()=>render(true)))return;
@@ -42,16 +42,16 @@ function render(afterSeatExit=false){
   const switchingChannels=mainChannels.has(route)&&mainChannels.has(next);
   const returning=routeHistory.length>1&&routeHistory[routeHistory.length-2]===next;
   let ghost=null;
-  const special=hasOverlayMotion(next)||hasOverlayMotion(route)||next==='monitor-fullscreen'||route==='monitor-fullscreen'||next==='cat-upgrade'||route==='cat-upgrade'||route.startsWith('seat-tilt')&&next.startsWith('seat-tilt')||Boolean(priorPage?.querySelector('video'));
+  const special=hasOverlayMotion(next)||hasOverlayMotion(route)||next.startsWith('monitor-')||route.startsWith('monitor-')||next==='monitor-fullscreen'||route==='monitor-fullscreen'||next==='cat-upgrade'||route==='cat-upgrade'||route.startsWith('seat-tilt')&&next.startsWith('seat-tilt')||Boolean(priorPage?.querySelector('video'));
   const bindingSteps=['found','connecting','family','name','welcome'];
   const bindingSlide=bindingSteps.includes(route)&&bindingSteps.includes(next);
-  const slide=hasRendered&&next!==route&&afterSeatExit!==true&&!switchingChannels&&!special&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const slide=hasRendered&&next!==route&&afterSeatExit!==true&&(!switchingChannels||next==='ai'||route==='ai')&&!special&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(slide&&priorPage){ghost=priorPage.cloneNode(true);ghost.removeAttribute('id');ghost.inert=true;ghost.setAttribute('aria-hidden','true');ghost.style.pointerEvents='none';ghost.style.zIndex=bindingSlide?'10':'45';priorPage.parentElement.append(ghost);}
   if(next!==route){if(returning)routeHistory.pop();else {if(!routeHistory.length)routeHistory.push(route);routeHistory.push(next);if(routeHistory.length>60)routeHistory.shift();}}
   if(route==='home')savedScroll=document.querySelector('.scroll-content').scrollTop;
   if(next!==route)previous=route;
   const tabFrom=route;
-  route=next;screens.forEach(x=>x.hidden=x.id!==route);
+  route=next;screens.forEach(x=>{const shouldHide=x.id!==route;if(x.hidden!==shouldHide)x.hidden=shouldHide;});
   const seatDetail=document.getElementById('seat-detail');const buckleOverlay=route==='seat-buckle-alert';if(seatDetail){seatDetail.inert=buckleOverlay;if(buckleOverlay)seatDetail.hidden=false;}
   const page=screens.find(x=>x.id===route);
   if(hasRendered && tabFrom==='monitor-detail' && route==='monitor-fullscreen' && !matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -68,7 +68,7 @@ function render(afterSeatExit=false){
     const exits=content(ghost).map(el=>el.animate([{translate:'0 0'},{translate:`${-sign*375}px 0`}],options));
     Promise.all(exits.map(animation=>animation.finished.catch(()=>{}))).then(()=>ghost.remove());
   } else if(slide){
-    const sign=returning?-1:1,options={duration:280,easing:'cubic-bezier(.22,.7,.25,1)'};
+    const sign=next==='ai'?-1:(tabFrom==='ai'||tabFrom.startsWith('assistant-'))?1:(returning?-1:1),options={duration:280,easing:'cubic-bezier(.22,.7,.25,1)'};
     page.animate([{translate:`${sign*24}px 0`,opacity:.84},{translate:'0 0',opacity:1}],options);
     if(ghost){const animation=ghost.animate([{translate:'0 0',opacity:1},{translate:`${-sign*12}px 0`,opacity:0}],options);animation.finished.catch(()=>{}).finally(()=>ghost.remove());}
   }
@@ -80,7 +80,7 @@ function render(afterSeatExit=false){
   if(route==='cat-upgrade'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     page.querySelector('.detail-modal-panel')?.animate([{opacity:0,translate:'0 16px',scale:'.96'},{opacity:1,translate:'0 0',scale:'1'}],{duration:300,easing:'cubic-bezier(.2,.75,.25,1)'});
   }
-  if(route.startsWith('scene-')&&!route.endsWith('-toast')&&route!=='scene-experienced')sessionStorage.setItem('babycare-test:scene-route',route);
+  if(['scene-template-home','scene-created-home','scene-saved-home','scene-experienced'].includes(route))sessionStorage.setItem('babycare-test:scene-route',route);
   animateTabChange(tabFrom,route);
   document.querySelectorAll('.preview-controls a').forEach(a=>{if(a.hash===`#${route}`)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   document.title=`Babycare · ${screens.find(x=>x.id===route).getAttribute('aria-label')}`;
@@ -97,7 +97,7 @@ function render(afterSeatExit=false){
   showSceneCompletionGuide(route);
 }
 addEventListener('hashchange',render);
-document.querySelector('#dashboard .monitor-card').addEventListener('click',()=>{const state=readMonitorState();location.hash=state.sleeping?'monitor-sleep':'monitor-detail';});
+const dashboardMonitor=document.querySelector('#dashboard .monitor-card');dashboardMonitor.dataset.hotspot='';dashboardMonitor.setAttribute('role','button');dashboardMonitor.setAttribute('aria-label','查看智能婴儿看护器');dashboardMonitor.tabIndex=0;dashboardMonitor.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dashboardMonitor.click();}});dashboardMonitor.addEventListener('click',()=>{const state=readMonitorState();location.hash=state.sleeping?'monitor-sleep':'monitor-detail';});
 document.querySelector('.close').onclick=()=>{location.hash=aiReturn;};
 document.querySelector('.back').onclick=()=>{location.hash='home';};
 const carousel=document.querySelector('#carousel'), originals=[...carousel.querySelectorAll('.device-card')];
@@ -107,7 +107,7 @@ const carouselCards=[];
 for(let slot=0;slot<9;slot++){
   const card=slot<3?originals[slot]:originals[slot%3].cloneNode(true);
   if(slot>=3){card.removeAttribute('id');carousel.append(card);}
-  card.dataset.carouselSlot=slot; card.dataset.item=slot%3;
+  card.dataset.carouselSlot=slot; card.dataset.item=slot%3;card.dataset.hotspot='';card.setAttribute('role','button');if(!card.hasAttribute('aria-label'))card.setAttribute('aria-label',`选择${cardNames[slot%3]}`);card.tabIndex=0;
   carouselCards.push(card);
 }
 const STEP=153, DRAG_THRESHOLD=8;
@@ -126,6 +126,8 @@ function renderCarousel(){
     card.style.zIndex=String(100-Math.round(distance*10));
     card.dataset.position=String(Math.round(offset));
     const visible=distance<1.5;
+    const actionable=visible&&(distance>=.5||card.dataset.device==='cat');
+    card.toggleAttribute('data-hotspot',actionable);if(actionable){card.setAttribute('role','button');card.tabIndex=0;}else{card.removeAttribute('role');card.tabIndex=-1;}
     card.inert=!visible;
     card.setAttribute('aria-hidden',String(!visible));
     card.setAttribute('aria-current',String(visible && distance<.5));
@@ -162,14 +164,14 @@ function settleDrag(event,cancelled=false){
   animateCarousel(next);
 }
 carousel.addEventListener('pointerdown',event=>{
-  if(event.button!==0 || down)return;
+  if(event.pointerType==='touch'||event.button!==0 || down)return;
   cancelAnimationFrame(carouselAnimation);
   const start=Math.round(targetPosition);
   down={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,start,origin:carouselPosition,axis:null,movedHorizontally:false};
   suppressClick=false;
 });
 carousel.addEventListener('pointermove',event=>{
-  if(!down || event.pointerId!==down.id)return;
+  if(event.pointerType==='touch'||!down || event.pointerId!==down.id)return;
   if(event.pointerType==='mouse' && event.buttons===0){settleDrag(event);return;}
   down.lastX=event.clientX;
   const scale=document.querySelector('#phone').getBoundingClientRect().width/375 || 1;
@@ -184,11 +186,41 @@ carousel.addEventListener('pointermove',event=>{
     carouselPosition=down.origin-Math.max(-1,Math.min(1,dx/STEP));renderCarousel();
   }
 });
-window.addEventListener('pointerup',event=>settleDrag(event),true);
-window.addEventListener('pointercancel',event=>settleDrag(event,true),true);
+// Touches are tracked on the window so moving a card out from under a finger
+// cannot interrupt the gesture when that card becomes inert during the animation.
+carousel.addEventListener('touchstart',event=>{
+  if(down||event.touches.length!==1)return;
+  const touch=event.changedTouches[0];if(!touch)return;
+  cancelAnimationFrame(carouselAnimation);
+  down={id:touch.identifier,x:touch.clientX,y:touch.clientY,lastX:touch.clientX,start:Math.round(targetPosition),origin:carouselPosition,axis:null,movedHorizontally:false,source:'touch'};
+  suppressClick=false;
+},{passive:true});
+window.addEventListener('touchmove',event=>{
+  if(!down||down.source!=='touch')return;
+  const touch=[...event.changedTouches].find(item=>item.identifier===down.id);if(!touch)return;
+  down.lastX=touch.clientX;
+  const scale=document.querySelector('#phone').getBoundingClientRect().width/375||1,dx=(touch.clientX-down.x)/scale,dy=(touch.clientY-down.y)/scale;
+  if(Math.hypot(dx,dy)>4)suppressClick=true;
+  if(!down.axis&&Math.hypot(dx,dy)>=4)down.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
+  if(down.axis==='x'){
+    if(event.cancelable)event.preventDefault();
+    carousel.classList.add('dragging');down.movedHorizontally=true;
+    carouselPosition=down.origin-Math.max(-1,Math.min(1,dx/STEP));renderCarousel();
+  }
+},{capture:true,passive:false});
+function finishCarouselTouch(event,cancelled=false){
+  if(!down||down.source!=='touch')return;
+  const touch=[...event.changedTouches].find(item=>item.identifier===down.id);if(!touch)return;
+  const moved=down.movedHorizontally;if(moved&&event.cancelable)event.preventDefault();
+  settleDrag({pointerId:touch.identifier,clientX:touch.clientX},cancelled);
+}
+window.addEventListener('touchend',event=>finishCarouselTouch(event),{capture:true,passive:false});
+window.addEventListener('touchcancel',event=>finishCarouselTouch(event,true),{capture:true,passive:false});
+window.addEventListener('pointerup',event=>{if(event.pointerType!=='touch')settleDrag(event);},true);
+window.addEventListener('pointercancel',event=>{if(event.pointerType!=='touch')settleDrag(event,true);},true);
 carousel.addEventListener('lostpointercapture',event=>settleDrag(event,true));
 window.addEventListener('blur',()=>settleDrag(null,true));
-carousel.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowRight'?1:-1);}});
+carousel.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowRight'?1:-1);}else if(['Enter',' '].includes(event.key)){const card=event.target.closest('.device-card');if(card&&card.tagName!=='BUTTON'&&card.hasAttribute('data-hotspot')){event.preventDefault();card.click();}}});
 carousel.addEventListener('wheel',event=>{if(Math.abs(event.deltaX)>Math.abs(event.deltaY)&&Math.abs(event.deltaX)>15){event.preventDefault();if(!carousel.wheelLocked){move(event.deltaX>0?1:-1);carousel.wheelLocked=true;setTimeout(()=>carousel.wheelLocked=false,350);}}},{passive:false});
 carousel.addEventListener('click',event=>{
   const card=event.target.closest('.device-card');if(!card || !carousel.contains(card))return;

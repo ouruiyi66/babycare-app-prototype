@@ -103,9 +103,10 @@ export function mountMonitorPages() {
       corner.src = 'assets/monitor/fullscreen-corner-2.svg';
       icon.append(corner);
     });
+    let saveScrollTimer=0;
     scroll.addEventListener('scroll', () => {
-      const offset = scroll.scrollTop;
-      updateMonitorState(state => { state.scroll[route] = offset; return state; });
+      const offset = scroll.scrollTop;clearTimeout(saveScrollTimer);
+      saveScrollTimer=setTimeout(()=>updateMonitorState(state => { state.scroll[route] = offset; return state; }),150);
     }, { passive: true });
     page.append(scroll);
     phone.append(page);
@@ -508,7 +509,7 @@ export function mountMonitorPages() {
       sharedReplayVideo = video;
       video.className = 'monitor-replay-video';
       video.src = 'assets/monitor/event-replay.mp4';
-      video.preload = 'auto'; video.muted = true; video.playsInline = true;
+      video.preload = 'metadata'; video.muted = true; video.playsInline = true;
       imageSlot.append(video);
       video.addEventListener('ended', () => {
         const activeRoute = video.closest('.monitor-page')?.id;
@@ -947,6 +948,7 @@ export function enterMonitorScreen(route) {
   cancelAnimationFrame(replayAnimation);
   document.querySelectorAll('.monitor-timer-dialog').forEach(dialog => { dialog.hidden = true; });
   document.querySelectorAll('.monitor-replay-video').forEach(video => video.pause());
+  if (!route.startsWith('monitor-')) return;
   if (['monitor-event-playing', 'monitor-event-next', 'monitor-event-ended'].includes(route) && sharedReplayVideo) {
     const slot = document.querySelector(`#${route} [data-name="看护器详情卡片"] [data-name="看护器图片"]`);
     if (slot && sharedReplayVideo.parentElement !== slot) slot.append(sharedReplayVideo);

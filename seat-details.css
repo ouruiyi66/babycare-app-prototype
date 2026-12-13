@@ -91,3 +91,9 @@
 #seat-settings-baby .seat-settings-hint { margin:0 0 8px; }
 
 #seat-buckle-alert{background:transparent;z-index:30}
+
+#seat-detail :is([data-node-id="52:23896"],[data-node-id="52:23902"],[data-node-id="52:23909"],[data-node-id="52:23927"]){background:#fff;border-radius:24px;overflow:hidden}
+#seat-detail :is([data-node-id="52:23896"],[data-node-id="52:23902"],[data-node-id="52:23909"],[data-node-id="52:23927"])>img{display:none}
+#seat-detail .seat-buckle-animated{border-radius:5px;background:#e50046}
+#seat-detail .seat-buckle-animated::before,#seat-detail .seat-buckle-animated::after{display:none}
+#seat-detail .seat-buckle-animated>img{filter:brightness(0) invert(1)}
