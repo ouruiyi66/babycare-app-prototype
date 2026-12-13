@@ -207,25 +207,25 @@ export function transitionSeatScreens(from,to,swap){
  return true;
 }
 let timer=null,token=0;
-const tiltFrames=Array.from({length:31},(_,i)=>{const image=new Image();image.src=`assets/seat-tilt-recline/${String(i+1).padStart(3,'0')}.png`;return image;});
+const tiltFrames=new Map();function getTiltFrame(index){if(!tiltFrames.has(index)){const image=new Image();image.src=`assets/seat-tilt-recline/${String(index+1).padStart(3,'0')}.png`;tiltFrames.set(index,image);}return tiltFrames.get(index);}
 let tiltMotion=0,tiltIndex=Math.max(0,Math.min(30,Number(readSeatControls().tiltIndex)||0));
 function paintTiltSelection(){const direction=readSeatControls().tiltDirection||'up';document.querySelectorAll('.seat-tilt-option').forEach(el=>{const active=el.dataset.tiltDirection===direction;el.classList.toggle('seat-tilt-selected',active);el.setAttribute('aria-pressed',String(active));});}
 function showTiltFrame(route,index){
- const container=document.querySelector(`#${route} [data-name="产品主视觉"]`);
- if(!container)return;
- let image=container.querySelector('.seat-tilt-frame');
- if(!image){container.replaceChildren();image=document.createElement('img');image.className='seat-tilt-frame';image.alt='';container.append(image);}container.style.maskImage="url('assets/seat-tilt-mask-figma.svg')";container.style.maskSize='100% 100%';container.style.maskRepeat='no-repeat';container.style.webkitMaskImage="url('assets/seat-tilt-mask-figma.svg')";container.style.webkitMaskSize='100% 100%';container.style.webkitMaskRepeat='no-repeat';
- image.src=tiltFrames[index].src;
+ const container=document.querySelector(`#${route} [data-name="产品主视觉"]`);if(!container)return;
+ container.dataset.pendingTiltFrame=String(index);const frame=getTiltFrame(index);
+ for(let offset=1;offset<=3;offset++){const next=index+offset;if(next<=30)getTiltFrame(next);}
+ const paint=()=>{if(container.dataset.pendingTiltFrame!==String(index))return;let image=container.querySelector('.seat-tilt-frame');if(!image){container.replaceChildren();image=document.createElement('img');image.className='seat-tilt-frame';image.alt='';container.append(image);}container.style.maskImage="url('assets/seat-tilt-mask-figma.svg')";container.style.maskSize='100% 100%';container.style.maskRepeat='no-repeat';container.style.webkitMaskImage=container.style.maskImage;container.style.webkitMaskSize='100% 100%';container.style.webkitMaskRepeat='no-repeat';image.src=frame.src;};
+ if(frame.complete&&frame.naturalWidth)paint();else frame.addEventListener('load',paint,{once:true});
 }
 function animateSeatTilt(route,target){
  const motion=++tiltMotion,startIndex=tiltIndex;
  if(startIndex===target)return;
- Promise.all(tiltFrames.map(image=>image.decode().catch(()=>{}))).then(()=>{
+ {
   if(motion!==tiltMotion||location.hash!==`#${route}`)return;
   const start=performance.now(),duration=Math.abs(target-startIndex)*1000/15;
   const tick=now=>{if(motion!==tiltMotion||location.hash!==`#${route}`)return;const progress=Math.min(1,(now-start)/duration);tiltIndex=Math.round(startIndex+(target-startIndex)*progress);showTiltFrame(route,tiltIndex);if(progress<1)requestAnimationFrame(tick);else writeSeatControls({tiltIndex});};
   requestAnimationFrame(tick);
- });
+ }
 }
 
 const markingMessages=['标记中，请稍候','正在确认座椅的位置','让座椅准确找到车门方向','开门自动转向\n抱放宝宝更轻松','即将完成，请稍候'];
@@ -260,7 +260,7 @@ export function enterSeatScreen(route){
    if(elapsed>=2067){showTiltFrame('seat-tilt-set',30);location.hash='seat-tilt-set';}
    else timer=setTimeout(tick,50);
   };
-  Promise.all(tiltFrames.map(image=>image.decode().catch(()=>{}))).then(()=>{if(current===token){begin=performance.now();tick();}});
+  if(current===token){begin=performance.now();tick();}
  }
 
 }
