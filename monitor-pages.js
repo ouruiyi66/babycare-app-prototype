@@ -95,7 +95,7 @@ export function mountMonitorPages() {
     page.dataset.nodeId = source;
     const scroll = document.createElement('div');
     scroll.className = 'monitor-scroll';
-    scroll.innerHTML = templates[source];
+    scroll.innerHTML = templates[source].replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');
     scroll.querySelectorAll('[id="node-1_4302"]').forEach(icon => {
       const corner = document.createElement('img');
       corner.className = 'monitor-fullscreen-corner';
@@ -176,7 +176,7 @@ export function mountMonitorPages() {
   // retains its own controls, hotspots, and scroll position.
   const video = detail.querySelector('[data-node-id="95:34603"]');
   const floatingSource = document.createElement('div');
-  floatingSource.innerHTML = templates['19:15591'];
+  floatingSource.innerHTML = templates['19:15591'].replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');
   const floatingScreen = floatingSource.querySelector('[data-node-id="97:39918"]')?.cloneNode(true);
   const floatingWindow = floatingSource.querySelector('[data-node-id="97:39969"]')?.cloneNode(true);
   if (video && floatingScreen && floatingWindow) {
@@ -313,7 +313,7 @@ export function mountMonitorPages() {
   for (const route of ['monitor-music', 'monitor-music-playing', 'monitor-music-single', 'monitor-music-timer', 'monitor-music-timed']) {
     const page = phone.querySelector(`#${route}`);
     const timerSource = document.createElement('div');
-    timerSource.innerHTML = templates['25:32486'];
+    timerSource.innerHTML = templates['25:32486'].replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');
     const timerDialog = timerSource.querySelector('[data-node-id="99:66859"]')?.cloneNode(true);
     if (timerDialog) {
       timerDialog.classList.add('monitor-timer-dialog'); timerDialog.hidden = true; page.append(timerDialog);

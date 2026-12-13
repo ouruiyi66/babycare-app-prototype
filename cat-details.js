@@ -49,7 +49,7 @@ function applyCatArt(content){
  }
 }
 function base(id,height){
- const content=document.createElement('div');content.className='detail-content';content.style.height=`${height}px`;content.innerHTML=templates[id];normalize(content);applyCatArt(content);return content;
+ const content=document.createElement('div');content.className='detail-content';content.style.height=`${height}px`;content.innerHTML=templates[id].replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');normalize(content);applyCatArt(content);return content;
 }
 function section(route,source){const page=document.createElement('section');page.id=route;page.className='screen detail-page';page.hidden=true;page.setAttribute('aria-label',names[route]);page.dataset.nodeId=source;return page;}
 const indicator=()=>{const el=document.createElement('div');el.className='home-indicator detail-home-indicator';return el;};
@@ -92,7 +92,7 @@ function modal(route,source,underlay,overlay,rect){
  const dim=document.createElement('div');dim.className='detail-modal-dim';page.append(dim);
  const panel=document.createElement('div');panel.className='detail-modal-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',names[route]);
  if(rect)Object.assign(panel.style,{left:`${rect[0]}px`,top:`${rect[1]}px`,width:`${rect[2]}px`,height:`${rect[3]}px`});
- panel.innerHTML=templates[overlay];normalize(panel);applyCatArt(panel);page.append(panel,indicator());return page;
+ panel.innerHTML=templates[overlay].replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');normalize(panel);applyCatArt(panel);page.append(panel,indicator());return page;
 }
 export function mountCatDetails(){
  const fragment=document.createDocumentFragment();

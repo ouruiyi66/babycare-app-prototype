@@ -74,7 +74,7 @@ function build(frame){
   const a=assetMap.get(r.id),pr=rows.get(r.parent),el=document.createElement(r.type==='TEXT'?'p':'div'),b=r.visual&&a?.file?a.render:r.b;
   el.className='channel-node';el.dataset.nodeId=r.id;el.dataset.name=r.name;
   Object.assign(el.style,{left:`${b.x-pr.b.x}px`,top:`${b.y-pr.b.y}px`,width:`${Math.max(1,b.width)}px`,height:`${Math.max(1,b.height)}px`});
-  if(r.visual&&a?.file){const img=document.createElement('img');img.src=a.file;img.alt='';img.draggable=false;el.append(img);}
+  if(r.visual&&a?.file){const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.src=a.file;img.alt='';img.draggable=false;el.append(img);}
   else if(r.type==='TEXT'){typeStyle(el,r);if(r.opacity!==undefined)el.style.opacity=r.opacity;el.style.textAlign=(r.textAlignHorizontal||'LEFT').toLowerCase();el.textContent=r.text;}
   else if(!r.visual)decorate(el,r);
   for(const reaction of ['94:28746','94:28861'].includes(r.id)?[]:r.reactions||[]){if(reaction.trigger?.type!=='ON_CLICK')continue;const action=(reaction.actions||[reaction.action]).find(a=>a?.destinationId);if(routes[action?.destinationId])wire(el,routes[action.destinationId],r.name==='返回热区'?'关闭弹层':r.name);}
