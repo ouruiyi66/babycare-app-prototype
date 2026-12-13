@@ -7,7 +7,7 @@ const title=(text,sub='')=>`<header class="flow-title"><h1>${text}</h1>${sub?`<p
 const footer=(text,route,id='')=>`<footer class="flow-footer"><button class="primary" ${route?`data-route="${route}"`:''} ${id?`id="${id}"`:''}>${text}</button>${indicator}</footer>`;
 const catFront=()=>`<div class="found-cat"><div>${img('3fb59.webp','','AI智能玩具猫')}</div></div>`;
 const greeting=()=>`<div class="cat-greeting">${img('a317e.svg')}<span>MI<small>～</small></span></div>`;
-const tiltedCat=()=>`<div class="tilted-cat"><div class="tilted-cat-inner"><div class="cat-reflection">${img('c573c.png')}</div><div class="cat-shadow">${img('6c973.svg')}</div>${img('4fdce.png','tilted-original','歪头打招呼的玩具猫')}<div class="cat-highlight">${img('400e9.png')}</div></div></div>${greeting()}`;
+const tiltedCat=()=>`<div class="tilted-cat"><div class="tilted-cat-inner"><div class="cat-reflection">${img('c573c.png')}</div><div class="cat-shadow">${img('6c973.svg')}</div>${img('4fdce.lossless.webp','tilted-original','歪头打招呼的玩具猫')}<div class="cat-highlight">${img('400e9.lossless.webp')}</div></div></div>${greeting()}`;
 
 export function mountBindingScreens(){
   const html=`

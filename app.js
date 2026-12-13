@@ -3,8 +3,8 @@ import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v
 import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyPrototypeState,showFirstDeviceGuide,showSceneCompletionGuide} from './prototype-state.js?v=scene-switch-3';
 import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=mobile-opt-1';
 import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=seat-alert-restore-1';
-import {mountCatDetails,wireCatDetails} from './cat-details.js?v=mobile-opt-1';
-import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=mobile-opt-1';
+import {mountCatDetails,wireCatDetails} from './cat-details.js?v=lossless-images-1';
+import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=lossless-images-1';
 import {mountTabScreens} from './tabs.js?v=mobile-opt-1';
 import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=mobile-opt-1';
 import {fitPhonePreview} from './preview-viewport.js?v=mobile-width-1';
