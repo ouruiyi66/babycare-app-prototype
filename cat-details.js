@@ -11,6 +11,11 @@ const specs={
  'cat-growth':['32:3346',1338,'32:3544','cat-end'],
 };
 const node=(parent,id)=>parent.querySelector(`[data-node-id="${id}"]`);
+function updateGrowthName(root) {
+ const name=sessionStorage.getItem('babycare-test:cat-name')||'松果';
+ root.querySelectorAll('[data-node-id="32:3369"], [data-node-id="32:4193"]').forEach(el=>{el.textContent=name;});
+ root.querySelectorAll('[data-node-id="32:3542"] span:first-child').forEach(el=>{el.textContent=`${name}在听到你叫Ta时，更常`;});
+}
 const petMotionDurations=[9916];
 let petMotionSerial=0,pendingPetResponse=false;
 const petMotionLoading=new Map(),petMotionStates=new Map();
@@ -114,6 +119,7 @@ function page(route){
   action(node(page,'32:3247'),'cat-pet','查看今天日记');
  }
  if(route==='cat-growth'){
+  const update=()=>updateGrowthName(page);update();addEventListener('hashchange',()=>{if(location.hash==='#cat-growth')update();});
   action(node(page,'32:3427'),'cat-personality','查看性格变化总览');
   action(node(page,'I32:3544;3645:78479'),'cat-share','分享成长档案');
  }
@@ -141,6 +147,7 @@ export function mountCatDetails(){
  const personality=modal('cat-personality','32:3550','32:3346','32:3752');
  const close=document.createElement('button');close.type='button';close.className='personality-close';close.innerHTML='<img src="assets/detail-modal-close.svg" alt="">';action(close,'cat-growth','关闭性格变化总览');personality.append(close);fragment.append(personality);
  const share=modal('cat-share','32:3881','32:3346','32:4083');action(share.querySelector('.detail-modal-panel [data-name="icon_32px/叉"]'),'cat-growth','关闭分享弹窗');fragment.append(share);
+ const updateGrowthModals=()=>{updateGrowthName(personality);updateGrowthName(share);};updateGrowthModals();addEventListener('hashchange',()=>{if(['#cat-personality','#cat-share'].includes(location.hash))updateGrowthModals();});
  document.querySelector('.status-bar').before(fragment);
 
  document.querySelector('.preview-controls nav')?.insertAdjacentHTML('beforeend','<a href="#cat-entry">AI玩具猫详情</a>');
