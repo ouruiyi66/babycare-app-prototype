@@ -109,13 +109,14 @@ function render(afterSeatExit=false){
   if(afterSeatExit!==true&&features.seat?.transitionSeatScreens(route,next,()=>render(true)))return;
   const priorPage=screens.find(x=>x.id===route);
   features.ai?.syncAssistantSidebar(route,next);
-  const switchingChannels=mainChannels.has(route)&&mainChannels.has(next);
   const returning=routeHistory.length>1&&routeHistory[routeHistory.length-2]===next;
   let ghost=null;
   const special=hasOverlayMotion(next)||hasOverlayMotion(route)||next.startsWith('monitor-')||route.startsWith('monitor-')||next==='monitor-fullscreen'||route==='monitor-fullscreen'||next==='cat-upgrade'||route==='cat-upgrade'||route.startsWith('seat-tilt')&&next.startsWith('seat-tilt')||Boolean(priorPage?.querySelector('video'));
   const bindingSteps=['found','connecting','family','name','welcome'];
-  const bindingSlide=bindingSteps.includes(route)&&bindingSteps.includes(next);
-  const slide=hasRendered&&next!==route&&afterSeatExit!==true&&(!switchingChannels||next==='ai'||route==='ai')&&!special&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Only the explicitly designed family/name and AI channel transitions slide.
+  const bindingSlide=(route==='family'&&next==='name')||(route==='name'&&next==='family');
+  const aiChannelSlide=(next==='ai'&&!route.startsWith('assistant-'))||((route==='ai'||route.startsWith('assistant-'))&&mainChannels.has(next)&&next!=='ai');
+  const slide=hasRendered&&next!==route&&afterSeatExit!==true&&(bindingSlide||aiChannelSlide)&&!special&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(slide&&priorPage){ghost=priorPage.cloneNode(true);ghost.removeAttribute('id');ghost.inert=true;ghost.setAttribute('aria-hidden','true');ghost.style.pointerEvents='none';ghost.style.zIndex=bindingSlide?'10':'45';priorPage.parentElement.append(ghost);}
   if(next!==route){if(returning)routeHistory.pop();else {if(!routeHistory.length)routeHistory.push(route);routeHistory.push(next);if(routeHistory.length>60)routeHistory.shift();}}
   if(route==='home')savedScroll=document.querySelector('.scroll-content').scrollTop;
