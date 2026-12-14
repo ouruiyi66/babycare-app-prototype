@@ -2,8 +2,28 @@ import {withIcons} from './embedded-art.js';
 const BOUND='prototype-cat-bound',EXPERIENCED='scene-channel-complete';
 const SCENE_STAGE='babycare-test:scene-guide-stage',SCENE_GUIDE_PENDING='babycare-test:scene-completion-guide-pending';
 export function sceneGuideStage(){const stored=localStorage.getItem(SCENE_STAGE);if(stored==='2'||sessionStorage.getItem(EXPERIENCED)==='1')return 2;return stored==='1'?1:0;}
-export function markSceneTemplateCreated(){if(sceneGuideStage()===0)localStorage.setItem(SCENE_STAGE,'1');}
-export function markSceneCustomCreated(){if(sceneGuideStage()===2)return;localStorage.setItem(SCENE_STAGE,'2');sessionStorage.setItem(EXPERIENCED,'1');sessionStorage.setItem(SCENE_GUIDE_PENDING,'1');}
+const SCENE_TASK_TEMPLATE='babycare-test:scene-task-template',SCENE_TASK_CUSTOM='babycare-test:scene-task-custom',SCENE_TASK_PENDING='babycare-test:scene-task-guide-pending';
+function sceneTaskDone(key){if(localStorage.getItem(key)==='1')return true;const stage=sceneGuideStage();return stage===2||(key===SCENE_TASK_TEMPLATE&&stage===1);}
+function markSceneTask(key,other){
+ if(sceneTaskDone(key))return;
+ const otherDone=sceneTaskDone(other);localStorage.setItem(key,'1');
+ if(otherDone){localStorage.setItem(SCENE_STAGE,'2');sessionStorage.setItem(EXPERIENCED,'1');sessionStorage.removeItem(SCENE_TASK_PENDING);sessionStorage.setItem(SCENE_GUIDE_PENDING,'1');}
+ else {if(key===SCENE_TASK_TEMPLATE)localStorage.setItem(SCENE_STAGE,'1');sessionStorage.setItem(SCENE_TASK_PENDING,other===SCENE_TASK_CUSTOM?'create':'template');}
+}
+export function markSceneTemplateCreated(){markSceneTask(SCENE_TASK_TEMPLATE,SCENE_TASK_CUSTOM);}
+export function markSceneCustomCreated(){markSceneTask(SCENE_TASK_CUSTOM,SCENE_TASK_TEMPLATE);}
+export function showSceneTaskGuide(route){
+ const pending=sessionStorage.getItem(SCENE_TASK_PENDING);
+ if(!pending||!['scene-template-home','scene-created-home','scene-saved-home','scene-experienced','scenes'].includes(route))return;
+ const phone=document.querySelector('#phone'),page=document.getElementById(route);if(!phone||!page||page.hidden||phone.querySelector('.first-device-guide,.scene-task-guide'))return;
+ const target=page.querySelector(pending==='create'?'.scene-plus':'.scene-art-center');if(!target)return;
+ const bounds=phone.getBoundingClientRect(),rect=target.getBoundingClientRect(),scale=bounds.width/375||1;
+ const x=(rect.left+rect.width/2-bounds.left)/scale,y=(rect.top+rect.height/2-bounds.top)/scale;
+ const guide=document.createElement('div');guide.className='first-device-guide scene-task-guide';guide.setAttribute('role','dialog');guide.setAttribute('aria-modal','true');
+ const message=pending==='create'?'试着创建一个专属场景吧～':'试试「安心入睡」场景吧～';guide.setAttribute('aria-label',message);
+ guide.innerHTML=withIcons('<svg class="scene-task-guide-line" viewBox="0 0 375 812" preserveAspectRatio="none" aria-hidden="true"><path d="M 188 388 Q '+(pending==='create'?275:235)+' 345 '+x.toFixed(1)+' '+y.toFixed(1)+'"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4"/></svg><div class="first-device-guide-content"><p>'+message+'</p><img class="first-device-guide-underline" src="assets/home-guide-underline.svg" alt=""><button type="button">我知道了</button></div>');
+ phone.append(guide);guide.querySelector('button').addEventListener('click',()=>{sessionStorage.removeItem(SCENE_TASK_PENDING);guide.remove();});
+}
 export function overallState(){return sessionStorage.getItem(BOUND)!=='1'?0:sceneGuideStage()===2?2:1;}
 export function notePrototypeRoute(route){}
 export function resolvePrototypeRoute(route){
