@@ -1,67 +1,114 @@
 import {animateTabChange} from './tab-motion.js';
-import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v=feedback-followup-2';
 import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyPrototypeState,showFirstDeviceGuide,showSceneCompletionGuide} from './prototype-state.js?v=feedback-20261214-1';
-import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=lazy-images-1';
-import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=feedback-guide-switch-2';
-import {mountCatDetails,wireCatDetails} from './cat-details.js?v=cat-motion-v4-home-1';
 import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=welcome-wave-1';
 import {mountTabScreens} from './tabs.js?v=scene-copy-restore-1';
-import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=feedback-followup-2';
 import {fitPhonePreview} from './preview-viewport.js?v=viewport-restore-1';
-import {mountMonitorPages,enterMonitorScreen} from './monitor-pages.js?v=feedback-followup-2';
 import {readMonitorState} from './monitor-state.js';
 import {mountOverlayDismiss,hasOverlayMotion,animateOverlayEntry} from './overlay-dismiss.js?v=feedback-followup-2-mobile-opt-1';
 mountBindingScreens();
 mountTabScreens();
-mountCatDetails();
-mountChannel();
-mountProfile();
 mountPrototypeState();
-mountOverlayDismiss();
+mountOverlayDismiss(()=>features.ai?.getAssistantSidebarOrigin()||'ai');
 document.querySelector('.preview-controls')?.remove();
 fitPhonePreview();
-let screens=[...document.querySelectorAll('.screen')],monitorMounted=false,seatMounted=false,assistantMounted=false;
+let screens=[...document.querySelectorAll('.screen')];
 let route='home', previous='home', savedScroll=0,aiReturn='home', hasRendered=false;
 const mainChannels=new Set(['home','dashboard','scenes','scenes-empty','ai','profile','profile-empty']);
 const routeHistory=[];
-// Keep the previous page visible until the next binding screen has its essential artwork.
-const bindingArtwork={
- prepare:['0cd6e.lossless.webp','3cc85.svg'],
- scan:['714b7.webp','6a300.svg','f84c9.svg'],
- found:['3fb59.webp'],
- connecting:['4d107.svg','47ed7.svg','53f2e.webp','ca8df.svg','55cd5.webp'],
- family:['4fdce.lossless.webp','400e9.lossless.webp','6c973.svg','a317e.svg','80516.svg','9e11a.svg','6f543.svg'],
- name:['4fdce.lossless.webp','400e9.lossless.webp','6c973.svg','a317e.svg'],
- welcome:['cat-welcome-transparent.webp'],
- 'monitor-detail':['monitor/d3b36a66034059ca.png','monitor/b0796944ae1a4f9d.svg','monitor/597570b2c1d5330a.svg','monitor/c971be58c916f883.svg','monitor/f237e55fefa33223.svg','monitor/eac3d3f7395e8379.svg','monitor/85152b32f85e8be4.svg']
+import {anticipate} from './route-preload.js';
+const loaders={
+ monitor:()=>import('./monitor-pages.js'),seat:()=>import('./seat-details.js'),cat:()=>import('./cat-details.js'),
+ scene:()=>import('./channel.js'),profile:()=>import('./profile.js'),ai:()=>import('./assistant.js')
 };
-const artworkReady=new Set(),artworkPending=new Map();let waitingRoute='',artworkFallbackRoute='';
-function clearArtworkNotice(){document.getElementById('binding-artwork-notice')?.remove();}
-function waitForArtwork(next){
- if(artworkFallbackRoute===next){artworkFallbackRoute='';clearArtworkNotice();return false;}
- const urls=(bindingArtwork[next]||[]).filter(file=>!artworkReady.has(file));if(!urls.length){clearArtworkNotice();return false;}
- if(waitingRoute===next)return true;waitingRoute=next;
- let notice=document.getElementById('binding-artwork-notice');if(!notice){notice=document.createElement('div');notice.id='binding-artwork-notice';notice.setAttribute('role','status');Object.assign(notice.style,{position:'absolute',zIndex:'800',bottom:'96px',left:'50%',transform:'translateX(-50%)',padding:'10px 16px',borderRadius:'18px',background:'rgba(45,45,45,.88)',color:'#fff',fontSize:'13px',whiteSpace:'nowrap'});document.querySelector('#phone').append(notice);}notice.textContent='正在准备页面…';
- const get=file=>{if(artworkReady.has(file))return Promise.resolve();if(artworkPending.has(file))return artworkPending.get(file);const task=new Promise((resolve,reject)=>{const img=new Image();const timer=setTimeout(()=>reject(new Error('timeout')),4000);img.onload=()=>{clearTimeout(timer);artworkReady.add(file);resolve()};img.onerror=()=>{clearTimeout(timer);reject(new Error('image unavailable'))};img.src='assets/'+file;}).finally(()=>artworkPending.delete(file));artworkPending.set(file,task);return task;};
- Promise.all(urls.map(get)).then(()=>{if(waitingRoute!==next)return;waitingRoute='';clearArtworkNotice();if(location.hash.slice(1)===next)render();}).catch(()=>{if(waitingRoute!==next)return;waitingRoute='';clearArtworkNotice();artworkFallbackRoute=next;if(location.hash.slice(1)===next)render();});return true;
+const features={},pending={},parked=new Map();
+let warmMonitor=null;
+const group=id=>id==='ai'||id.startsWith('assistant-')?'ai':id.startsWith('scene')?'scene':id==='profile-empty'?'':id.split('-')[0];
+function prepareFeature(key){
+ if(!pending[key])pending[key]=loaders[key]().catch(error=>{delete pending[key];throw error;});
+ return pending[key];
+}
+function mount(key,module){
+ switch(key){
+  case 'monitor': module.mountMonitorPages();break;
+  case 'seat': module.mountSeatDetails();break;
+  case 'cat': module.mountCatDetails();module.wireCatDetails();break;
+  case 'profile': module.mountProfile();break;
+  case 'scene': module.mountChannel();break;
+  case 'ai': module.mountAssistant(()=>{location.hash=aiReturn});break;
+ }
+ features[key]=module;
+}
+let releaseTimer, warmTimer, loadId=0;
+function parkInactive(current){
+ const active=group(current);
+ features.monitor?.parkMonitorPages(current);
+ clearTimeout(releaseTimer);
+ if(active!=='monitor'&&(features.monitor||warmMonitor)){
+  releaseTimer=setTimeout(()=>{(features.monitor||warmMonitor)?.disposeMonitorPages();warmMonitor=null;delete features.monitor;},12000);
+ }
+ for(const page of screens){
+  const key=group(page.id);
+  if(!features[key]||key===active||key==='monitor'||!page.hidden||!page.isConnected||['ai','profile','scenes','scenes-empty'].includes(page.id))continue;
+  if(!parked.has(key))parked.set(key,document.createDocumentFragment());
+  parked.get(key).append(page);
+ }
+ // Do not retain monitor nodes through the screen list when the module is evicted.
+ screens=screens.filter(page=>page.isConnected);
+}
+function warmNext(current){
+ anticipate(current);clearTimeout(warmTimer);
+ if(navigator.connection?.saveData)return;
+ const next={family:['cat'],welcome:['cat'],dashboard:['monitor','seat','scene'],'cat-detail':['monitor','scene'],'cat-entry':['monitor']}[current]||[];
+ async function warm(){
+  if(route!==current||document.hidden||!next.length)return;
+  const key=next.shift();
+  try{
+   const module=await prepareFeature(key);
+   if(route===current&&key==='monitor'&&!features.monitor){
+    warmMonitor=module;
+    module.warmMonitorPages(()=>route===current&&!features.monitor&&warmMonitor===module);
+    clearTimeout(releaseTimer);
+    releaseTimer=setTimeout(()=>{if(!features.monitor){warmMonitor?.disposeMonitorPages();warmMonitor=null;}},12000);
+   }
+  }catch{}
+  if(route===current)warmTimer=setTimeout(warm,450);
+ }
+ warmTimer=setTimeout(warm,250);
+}
+const loadNotice=document.createElement('button');
+loadNotice.className='route-notice';loadNotice.hidden=true;document.getElementById('phone').append(loadNotice);
+function requestFeature(key,requested){
+ const id=++loadId;
+ const delay=setTimeout(()=>{if(id===loadId){loadNotice.textContent='正在打开，点此取消';loadNotice.hidden=false;loadNotice.onclick=()=>{location.hash=route;};}},450);
+ prepareFeature(key).then(module=>{
+  if(id!==loadId||location.hash.slice(1)!==requested)return;
+  if(!features[key])mount(key,module);
+  render();
+ }).catch(error=>{
+  if(id!==loadId)return;
+  console.error(error);loadNotice.hidden=false;loadNotice.textContent='打开失败，点击重试';
+  loadNotice.onclick=()=>{location.reload();};
+ }).finally(()=>clearTimeout(delay));
 }
 function render(afterSeatExit=false){
   let requested=location.hash.slice(1)||'home';notePrototypeRoute(requested);
   if(requested==='monitor-privacy')requested='monitor-detail';
   if(requested==='scenes'&&sessionStorage.getItem('prototype-cat-bound')==='1'&&sessionStorage.getItem('scene-channel-complete')!=='1'){const savedScene=sessionStorage.getItem('babycare-test:scene-route');if(['scene-template-home','scene-created-home','scene-saved-home','scene-experienced'].includes(savedScene))requested=savedScene;}
-  const next=resolveChannelRoute(resolvePrototypeRoute(requested));
-  if(next.startsWith('monitor-')&&!monitorMounted){mountMonitorPages();monitorMounted=true;screens=[...document.querySelectorAll('.screen')];}
-  if(next.startsWith('seat-')&&!seatMounted){mountSeatDetails();seatMounted=true;screens=[...document.querySelectorAll('.screen')];}
-  if((next==='ai'||next.startsWith('assistant-'))&&!assistantMounted){mountAssistant(()=>{location.hash=aiReturn;});assistantMounted=true;screens=[...document.querySelectorAll('.screen')];}
+  ++loadId;loadNotice.hidden=true;
+  const target=resolvePrototypeRoute(requested),key=group(target);
+  if(!hasRendered&&target!=='home')document.getElementById('home').hidden=true;
+  if(Object.hasOwnProperty.call(loaders,key)&&!features[key]){requestFeature(key,location.hash.slice(1));return;}
+  if(parked.has(key)){document.getElementById('phone').append(parked.get(key));parked.delete(key);}
+  const next=features.scene?.resolveChannelRoute(target)||target;
+  if(key==='monitor')features.monitor.activateMonitorPage(next);
+  screens=[...document.querySelectorAll('#phone > .screen[id]')];
   if(!screens.some(x=>x.id===next)){location.hash='home';return;}
-  if(waitingRoute&&waitingRoute!==next){waitingRoute='';clearArtworkNotice();}
-  if(next!==route&&waitForArtwork(next))return;
-  if(afterSeatExit!==true&&transitionProfileScreens(route,next,()=>render(true)))return;
-  if(afterSeatExit!==true&&transitionAssistantScreens(route,next,()=>render(true)))return;
+  if(afterSeatExit!==true&&features.profile?.transitionProfileScreens(route,next,()=>render(true)))return;
+  if(afterSeatExit!==true&&features.ai?.transitionAssistantScreens(route,next,()=>render(true)))return;
   if(next==='ai'&&route!=='ai'&&!route.startsWith('assistant-'))aiReturn=route;
-  if(afterSeatExit!==true&&transitionSeatScreens(route,next,()=>render(true)))return;
+  if(afterSeatExit!==true&&features.seat?.transitionSeatScreens(route,next,()=>render(true)))return;
   const priorPage=screens.find(x=>x.id===route);
-  syncAssistantSidebar(route,next);
+  features.ai?.syncAssistantSidebar(route,next);
   const switchingChannels=mainChannels.has(route)&&mainChannels.has(next);
   const returning=routeHistory.length>1&&routeHistory[routeHistory.length-2]===next;
   let ghost=null;
@@ -108,17 +155,23 @@ function render(afterSeatExit=false){
   if(route==='home')document.querySelector('.scroll-content').scrollTop=savedScroll;
   if(isGuideRoute())startAnimation();else stopAnimation();
   enterBindingScreen(route);
-  if(seatMounted)enterSeatScreen(route);
-  enterMonitorScreen(route);
-  enterChannelScreen(route);
-  if(assistantMounted)enterAssistantScreen(route);
-  enterProfile(route);
+  if(key==='seat'||group(tabFrom)==='seat')features.seat?.enterSeatScreen(route);
+  features.monitor?.enterMonitorScreen(route);
+  if(key==='scene'||group(tabFrom)==='scene')features.scene?.enterChannelScreen(route);
+  if(key==='ai'||group(tabFrom)==='ai')features.ai?.enterAssistantScreen(route);
+  features.profile?.enterProfile(route);
+  parkInactive(route);
+  warmNext(route);
   applyPrototypeState();
+  if(route!=='home')document.querySelector('.first-device-guide')?.remove();
   showFirstDeviceGuide(route);
   showSceneCompletionGuide(route);
 }
 addEventListener('hashchange',render);
 const dashboardMonitor=document.querySelector('#dashboard .monitor-card');dashboardMonitor.dataset.hotspot='';dashboardMonitor.setAttribute('role','button');dashboardMonitor.setAttribute('aria-label','查看智能婴儿看护器');dashboardMonitor.tabIndex=0;dashboardMonitor.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dashboardMonitor.click();}});dashboardMonitor.addEventListener('click',()=>{const state=readMonitorState();location.hash=state.sleeping?'monitor-sleep':'monitor-detail';});
+const catCard=document.querySelector('#dashboard .overview-cat');
+catCard.dataset.hotspot='';catCard.tabIndex=0;catCard.setAttribute('role','button');catCard.setAttribute('aria-label','打开AI玩具猫详情');
+catCard.onclick=()=>{location.hash='cat-entry'};catCard.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();catCard.click()}};
 const dashboardSeat=document.querySelector('#dashboard .overview-seat');dashboardSeat.dataset.hotspot='';dashboardSeat.setAttribute('role','button');dashboardSeat.setAttribute('aria-label','打开儿童安全汽座详情');dashboardSeat.tabIndex=0;dashboardSeat.addEventListener('click',()=>{location.hash='seat-detail';});dashboardSeat.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();dashboardSeat.click();}});
 document.querySelector('.close').onclick=()=>{location.hash=aiReturn;};
 document.querySelector('.back').onclick=()=>{location.hash='home';};
@@ -140,6 +193,7 @@ function renderCarousel(){
   carouselCards.forEach(card=>{
     const offset=offsetFor(Number(card.dataset.carouselSlot),carouselPosition);
     const distance=Math.abs(offset), side=Math.min(1,distance);
+    if(distance>1.9&&card.style.opacity==='0')return;
     const angle=Math.max(-1,Math.min(1,offset))*10;
     const scale=1-(1-200/230)*side;
     const fade=Math.max(0,Math.min(1,(1.85-distance)/.35));
@@ -155,7 +209,9 @@ function renderCarousel(){
     card.setAttribute('aria-current',String(visible && distance<.5));
   });
   const item=modulo(Math.round(targetPosition),3);
-  document.querySelector('#carousel-status').textContent=`${cardNames[item]}，${item+1} / 3`;
+  const status=document.querySelector('#carousel-status');
+  if(status.dataset.item===String(item))return;
+  status.dataset.item=item;status.textContent=`${cardNames[item]}，${item+1} / 3`;
 }
 function animateCarousel(to){
   cancelAnimationFrame(carouselAnimation);
@@ -299,34 +355,28 @@ phone.addEventListener('click',e=>{
 });
 addEventListener('hashchange',clearHints);
 addEventListener('resize',clearHints);
-// Original After Effects sequence, 121 frames at 24 fps; local WebP files preserve alpha.
-const canvas=document.querySelector('#guide-animation'),ctx=canvas.getContext('2d'),frames=new Map(),pendingFrames=new Map(),animationStage=canvas.closest('.animation-stage');
+// Same transparent 24 fps sequence as the welcome page. Let the native decoder
+// handle timing and release it on exit, with the first frame always available.
+const guide=document.querySelector('#guide-animation'),animationStage=guide.parentElement;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function isGuideRoute(){return route==='ai'||route==='assistant-07';}
-function positionGuide(){if(route==='assistant-07'){const host=document.querySelector('#assistant-07 [data-name="IP+云"]');host.style.pointerEvents='none';host.append(animationStage);}else document.querySelector('#ai .ai-bg').after(animationStage);}
-let raf=0,start=0,currentFrame=-1,animationGeneration=0,frameAbort=null;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)'),checkpoint=new URLSearchParams(location.search).get('frame');
-const FRAME_COUNT=121,FRAME_CACHE_LIMIT=16,FRAME_LOOKAHEAD=8;
-function draw(i){const im=frames.get(i);if(!im)return;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);canvas.dataset.frame=i;currentFrame=i;}
-function loadFrame(i,generation=animationGeneration){
- if(frames.has(i))return Promise.resolve();if(pendingFrames.has(i))return pendingFrames.get(i);
- const task=fetch(`assets/animation/${String(i).padStart(3,'0')}.webp`,{signal:frameAbort?.signal}).then(r=>{if(!r.ok)throw new Error('Animation frame unavailable');return r.blob();}).then(blob=>createImageBitmap(blob)).then(bitmap=>{
-  if(generation!==animationGeneration){bitmap.close();return;}frames.set(i,bitmap);
-  while(frames.size>FRAME_CACHE_LIMIT){const oldest=frames.keys().next().value;frames.get(oldest).close();frames.delete(oldest);}
-  canvas.dataset.cachedFrames=String(frames.size);
- }).catch(error=>{if(error.name!=='AbortError'&&generation===animationGeneration)console.warn('Animation frame',i,error.message);}).finally(()=>{if(generation===animationGeneration)pendingFrames.delete(i);});
- pendingFrames.set(i,task);return task;
+function startAnimation(){
+ const host=route==='assistant-07'?document.querySelector('#assistant-07 [data-name="IP+云"]'):null;
+ if(host){host.style.pointerEvents='none';host.append(animationStage)}else document.querySelector('#ai .ai-bg').after(animationStage);
+ if(document.hidden||reduced.matches){stopAnimation();return}
+ const still=animationStage.querySelector('.guide-still');
+ guide.onload=()=>{guide.hidden=false;still.style.visibility='hidden'};guide.onerror=()=>{guide.hidden=true;still.style.visibility=''};
+ guide.src='onboarding/assets/intro-animation.webp';
 }
-function prefetchFrames(i){for(let k=0;k<FRAME_LOOKAHEAD;k++)loadFrame((i+k)%FRAME_COUNT);}
-function tick(t){if(!isGuideRoute()||document.hidden)return;if(!start)start=t;const i=Math.floor((t-start)*24/1000)%FRAME_COUNT;if(i!==currentFrame)draw(i);prefetchFrames(i);raf=requestAnimationFrame(tick);}
-async function startAnimation(){
- stopAnimation();positionGuide();const generation=animationGeneration;frameAbort=new AbortController();
- if(checkpoint!==null||reduced.matches){const i=checkpoint===null?0:Math.max(0,Math.min(120,Number(checkpoint)||0));await loadFrame(i,generation);if(generation===animationGeneration&&isGuideRoute())draw(i);return;}
- await Promise.all(Array.from({length:FRAME_LOOKAHEAD},(_,i)=>loadFrame(i,generation)));
- if(generation!==animationGeneration||!isGuideRoute())return;start=0;currentFrame=-1;draw(0);raf=requestAnimationFrame(tick);
-}
-function stopAnimation(){cancelAnimationFrame(raf);raf=0;animationGeneration++;frameAbort?.abort();frameAbort=null;for(const bitmap of frames.values())bitmap.close();frames.clear();pendingFrames.clear();canvas.dataset.cachedFrames='0';}
+function stopAnimation(){animationStage.querySelector('.guide-still').style.visibility='';guide.onload=null;guide.hidden=true;guide.removeAttribute('src');}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAnimation();else if(isGuideRoute())startAnimation();});
 reduced.addEventListener('change',()=>{if(isGuideRoute())startAnimation();});
 wireBindingScreens();
-wireCatDetails();
 render();
+
+// Avoid a second visible layer on transparent artwork after the main image arrives.
+function markArtwork(img){
+ if(img instanceof HTMLImageElement&&img.naturalWidth)img.classList.add('art-ready');
+}
+document.addEventListener('load',event=>markArtwork(event.target),true);
+document.querySelectorAll('img[src]').forEach(markArtwork);

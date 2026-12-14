@@ -1,4 +1,4 @@
-import {getAssistantSidebarOrigin} from './assistant.js?v=mobile-opt-1';
+
 // Close only the active overlay; the underlying route remains unchanged until
 // its closing animation has finished.
 const definitions = {
@@ -41,7 +41,7 @@ function closeMotion(page, backdrop, panel, direction, done) {
     animations.forEach(a => a.cancel());
   });
 }
-export function mountOverlayDismiss() {
+export function mountOverlayDismiss(getAssistantSidebarOrigin) {
   const phone = document.querySelector('#phone');
   let currentRoute = location.hash.slice(1), priorRoute = '';
   window.addEventListener('hashchange', () => { priorRoute = currentRoute; currentRoute = location.hash.slice(1); });

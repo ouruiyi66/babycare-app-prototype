@@ -1,12 +1,12 @@
-const im=(file,cls='',alt='')=>`<img src="assets/${file}" class="${cls}" alt="${alt}">`;
+const im=(file,cls='',alt='')=>`<img loading="lazy" decoding="async" src="assets/${file}" class="${cls}" alt="${alt}">`;
 function nav(active){return `<footer class="bottom"><nav aria-label="主导航">${[['dashboard','首页','51dd4.svg'],['scenes','智能场景',active==='scenes'?'346af.svg':'64626.svg'],['ai','AI 频道','7c0b0.svg'],['profile','个人中心',active==='profile'?'29c87.svg':'bf386.svg']].map(([route,label,icon])=>`<a href="#${route}" aria-label="${label}" ${active===route?'class="selected" aria-current="page"':''}>${im(icon)}</a>`).join('')}</nav><div class="home-indicator"></div></footer>`;}
 const tinyProducts=`<div class="scene-mini-products"><div class="scene-mini-camera">${im('115c6.svg')}<div>${im('0cbeb.png')}</div>${im('9a9c7.svg','mini-camera-mark')}</div><div class="scene-mini-dog">${im('115c6.svg')}${im('dcd52.png','mini-dog')}</div><div class="scene-mini-cat">${im('443d4.svg')}<div>${im('3fb59.webp')}</div></div></div>`;
 const deviceStrip=`<div class="scene-device-strip"><div class="scene-strip-first"><div class="scene-mini-camera">${im('115c6.svg')}<div>${im('0cbeb.png')}</div>${im('9a9c7.svg','mini-camera-mark')}</div>${im('5e39e.svg','strip-dots')}${im('53293.svg','strip-arrow')}</div><div class="scene-mini-dog">${im('115c6.svg')}${im('dcd52.png','mini-dog')}</div><div class="strip-warmer">${im('115c6.svg')}${im('f8ed2.png','warmer-photo')}</div><div class="strip-seat-group"><div class="strip-seat">${im('115c6.svg')}<div>${im('34e02.png')}</div>${im('bb765.svg','seat-mini-mark')}</div>${im('5e39e.svg','strip-dots')}</div></div>`;
 const sceneCopy={center:['安心入睡','睡前开启安抚与看护，陪宝宝慢慢进入...','152','sleep'],right:['安心外出准备','恒温水杯、智能婴儿车、便携小风扇已...','120','outing'],left:['舒适洗护时间','播放音乐，陪伴宝宝快乐洗护','192','wash']};
 function updatedStrip(kind){
- if(kind==='sleep')return `<div class="updated-scene-strip updated-strip-sleep"><span class="updated-strip-start"><img class="updated-strip-device" src="assets/updated-sleep-monitor.png" alt="看护器">${im('5e39e.svg','updated-strip-dots')}${im('53293.svg','updated-strip-arrow')}</span><img class="updated-strip-device" src="assets/updated-sleep-cat.png" alt="AI玩具猫"><img class="updated-strip-device" src="assets/updated-sleep-warmer.png" alt="温奶器"><span class="updated-strip-end"><img class="updated-strip-device" src="assets/updated-sleep-seat.png" alt="安全座椅">${im('5e39e.svg','updated-strip-dots')}</span></div>`;
+ if(kind==='sleep')return `<div class="updated-scene-strip updated-strip-sleep"><span class="updated-strip-start"><img loading="lazy" decoding="async" class="updated-strip-device" src="assets/updated-sleep-monitor.png" alt="看护器">${im('5e39e.svg','updated-strip-dots')}${im('53293.svg','updated-strip-arrow')}</span><img loading="lazy" decoding="async" class="updated-strip-device" src="assets/updated-sleep-cat.png" alt="AI玩具猫"><img loading="lazy" decoding="async" class="updated-strip-device" src="assets/updated-sleep-warmer.png" alt="温奶器"><span class="updated-strip-end"><img loading="lazy" decoding="async" class="updated-strip-device" src="assets/updated-sleep-seat.png" alt="安全座椅">${im('5e39e.svg','updated-strip-dots')}</span></div>`;
  const first=kind==='outing'?'seat':'monitor';
- return `<div class="updated-scene-strip updated-strip-${kind}"><img class="updated-strip-device" src="assets/updated-device-${first}.png" alt="${first==='seat'?'安全座椅':'看护器'}">${kind==='outing'?im('5e39e.svg','updated-strip-dots'):''}${im('53293.svg','updated-strip-arrow')}<img class="updated-strip-device" src="assets/updated-device-cat.png" alt="AI玩具猫"></div>`;
+ return `<div class="updated-scene-strip updated-strip-${kind}"><img loading="lazy" decoding="async" class="updated-strip-device" src="assets/updated-device-${first}.png" alt="${first==='seat'?'安全座椅':'看护器'}">${kind==='outing'?im('5e39e.svg','updated-strip-dots'):''}${im('53293.svg','updated-strip-arrow')}<img loading="lazy" decoding="async" class="updated-strip-device" src="assets/updated-device-cat.png" alt="AI玩具猫"></div>`;
 }
 function banner(side,file){const [title,description,users,kind]=sceneCopy[side];return `<article class="scene-banner scene-art-${side} ${side}"><div class="scene-banner-photo">${im(file,'',title)}</div><h2>${title}</h2><p>${description}</p><span class="scene-users">${users}人已使用</span>${updatedStrip(kind)}</article>`;}
 export function mountTabScreens(){
@@ -45,7 +45,8 @@ export function mountSceneCarousel(page){
  function layout(){
   cards.forEach((card,i)=>{
    const d=((i-position+1.5)%3+3)%3-1.5,angle=d*step;
-   card.classList.remove('left','center','right');card.classList.add(Math.abs(d)<.5?'center':d<0?'left':'right');
+   const side=Math.abs(d)<.5?'center':d<0?'left':'right';
+   if(!card.classList.contains(side)){card.classList.remove('left','center','right');card.classList.add(side);}
    Object.assign(card.style,{left:'47px',top:'16px',transform:`translate(${radius*Math.sin(angle)}px, ${radius*(1-Math.cos(angle))}px) rotate(${angle}rad)`,zIndex:String(10-Math.round(Math.abs(d)*3))});
    card.setAttribute('aria-label',`场景卡片 ${i+1} / 3`);
   });

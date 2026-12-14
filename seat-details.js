@@ -1,6 +1,8 @@
 import rawGeometry from './seat-raw-geometry.js?v=seat6';
 import {seatFrames,seatAssets} from './seat-source.js?v=seat1';
 const routeMap={'52:23858':'seat-detail','52:23368':'seat-vent','52:23394':'seat-vent-on','52:23485':'seat-heat','52:23512':'seat-heat-on','52:23666':'seat-rotate','52:23714':'seat-rotate-set','52:23762':'seat-tilt','52:23793':'seat-tilting','52:23824':'seat-tilt-set','52:23551':'seat-climate','52:23567':'seat-balance','52:23583':'seat-welcome','52:23637':'seat-welcome-prompt','52:23610':'seat-welcome-set','52:24212':'seat-position','52:24243':'seat-position-selected','52:24274':'seat-marking','52:24297':'seat-marked','52:23979':'seat-buckle-alert','52:24091':'seat-leg-alert','1:5742':'dashboard'};
+const seatArtwork=/* seat artwork */{};
+const tiltSources=/* tilt artwork */[];
 const assetMap=new Map(seatAssets.map(a=>[a.id,a]));
 const color=(c,a=1)=>`rgba(${Math.round(c.r*255)},${Math.round(c.g*255)},${Math.round(c.b*255)},${a})`;
 function fill(paint,w=1,h=1){
@@ -51,7 +53,7 @@ function rawProduct(el,key){
  for(const part of geometry){const box=document.createElement('div'),im=document.createElement('img'),m=part.fill.imageTransform,t=part.t;
  im.loading='lazy';im.decoding='async';
  Object.assign(box.style,{position:'absolute',left:'0',top:'0',width:`${part.w}px`,height:`${part.h}px`,overflow:'hidden',transformOrigin:'0 0',transform:`matrix(${t[0][0]},${t[1][0]},${t[0][1]},${t[1][1]},${t[0][2]},${t[1][2]})`});
- im.src=`assets/seat-raw-${part.fill.imageHash}.png`;im.alt='';im.draggable=false;Object.assign(im.style,{position:'absolute',maxWidth:'none',width:`${part.w/m[0][0]}px`,height:`${part.h/m[1][1]}px`,left:`${-m[0][2]*part.w/m[0][0]}px`,top:`${-m[1][2]*part.h/m[1][1]}px`});box.append(im);el.append(box);}
+ im.src=seatArtwork[part.fill.imageHash]||`assets/seat-raw-${part.fill.imageHash}.png`;im.alt='';im.draggable=false;Object.assign(im.style,{position:'absolute',maxWidth:'none',width:`${part.w/m[0][0]}px`,height:`${part.h/m[1][1]}px`,left:`${-m[0][2]*part.w/m[0][0]}px`,top:`${-m[1][2]*part.h/m[1][1]}px`});box.append(im);el.append(box);}
  return true;
 }
 // Boolean SUBTRACT source regions: full viewport minus image and control rectangles.
@@ -209,7 +211,7 @@ export function transitionSeatScreens(from,to,swap){
  return true;
 }
 let timer=null,token=0;
-const tiltFrames=new Map();function getTiltFrame(index){if(!tiltFrames.has(index)){const image=new Image();image.src=`assets/seat-tilt-recline/${String(index+1).padStart(3,'0')}.png`;tiltFrames.set(index,image);}return tiltFrames.get(index);}
+const tiltFrames=new Map();function getTiltFrame(index){if(!tiltFrames.has(index)){const image=new Image();image.src=tiltSources[index]||`assets/seat-tilt-recline/${String(index+1).padStart(3,'0')}.png`;tiltFrames.set(index,image);}return tiltFrames.get(index);}
 let tiltMotion=0,tiltIndex=Math.max(0,Math.min(30,Number(readSeatControls().tiltIndex)||0));
 function paintTiltSelection(){const direction=readSeatControls().tiltDirection||'up';document.querySelectorAll('.seat-tilt-option').forEach(el=>{const active=el.dataset.tiltDirection===direction;el.classList.toggle('seat-tilt-selected',active);el.setAttribute('aria-pressed',String(active));});}
 function showTiltFrame(route,index){
@@ -233,6 +235,7 @@ function animateSeatTilt(route,target){
 const markingMessages=['标记中，请稍候','正在确认座椅的位置','让座椅准确找到车门方向','开门自动转向\n抱放宝宝更轻松','即将完成，请稍候'];
 export function enterSeatScreen(route){
  clearTimeout(timer);const current=++token;
+ if(!route.startsWith('seat-')){tiltMotion++;tiltFrames.clear();return;}
  refreshSeatSwitches();paintSeatLevels();if(route==='seat-rotate'||route==='seat-rotate-set')paintSeatDirection();
  if(route==='seat-tilt'||route==='seat-tilt-set'){++tiltMotion;showTiltFrame(route,tiltIndex);}
  if(route==='seat-marking'){

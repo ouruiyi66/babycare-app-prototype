@@ -83,9 +83,22 @@ function albumPhotos(page) {
     .flatMap(photo => [...photo.parentElement.children]);
 }
 
-export function mountMonitorPages() {
-  const phone = document.querySelector('#phone');
-  for (const [route, [source, label]] of Object.entries(frames)) {
+// Only the current page is attached after wiring cross-page targets.
+const pages=new Map();
+export function activateMonitorPage(route){
+  const next=pages.get(route);
+  if(next&&!next.isConnected)document.getElementById('phone').append(next);
+}
+export function parkMonitorPages(route){
+  for(const [id,page] of pages)if(id!==route&&page.isConnected)page.remove();
+}
+export function disposeMonitorPages(){
+  clearTimeout(monitorTimer);cancelAnimationFrame(replayAnimation);
+  if(sharedReplayVideo){sharedReplayVideo.pause();sharedReplayVideo.removeAttribute('src');sharedReplayVideo.load();sharedReplayVideo=null;}
+  parkMonitorPages(null);pages.clear();loopIcons={};
+}
+function buildPage(route,[source,label]){
+    if(pages.has(route))return pages.get(route);
     if (!templates[source]) throw new Error(`Missing monitor frame ${source}`);
     const page = document.createElement('section');
     page.id = route;
@@ -113,8 +126,25 @@ export function mountMonitorPages() {
       const indicator=scroll.querySelector('[data-name="Home Indicator - On Light"]');
       if(indicator){indicator.classList.add('monitor-fixed-indicator');page.append(indicator);}
     }
-    phone.append(page);
+    pages.set(route,page);
+    return page;
+}
+// Parse detached templates in short idle slices. A tap can finish any remaining pages.
+export function warmMonitorPages(stillWanted){
+  const items=Object.entries(frames);
+  function step(){
+    if(!stillWanted()||document.hidden)return;
+    const end=performance.now()+5;
+    do{buildPage(...items.shift())}while(items.length&&performance.now()<end);
+    if(items.length)setTimeout(step,20);
   }
+  step();
+}
+export function mountMonitorPages(){
+  const phone=document.querySelector('#phone');
+  const stack=document.createDocumentFragment();
+  for(const [route,frame] of Object.entries(frames))stack.append(buildPage(route,frame));
+  phone.append(stack);
   const go = route => { location.hash = route; };
   const capture = () => {
     const page=phone.querySelector('#monitor-detail'), visual=page.querySelector('[data-node-id="I95:34603;6372:251318"] img');
@@ -539,7 +569,7 @@ export function mountMonitorPages() {
       sharedReplayVideo = video;
       video.className = 'monitor-replay-video';
       video.src = 'assets/monitor/event-replay.mp4';
-      video.preload = 'metadata'; video.muted = true; video.playsInline = true;
+      video.preload = 'none'; video.muted = true; video.playsInline = true;
       imageSlot.append(video);
       video.addEventListener('ended', () => {
         const activeRoute = video.closest('.monitor-page')?.id;
@@ -939,7 +969,7 @@ export function refreshMonitorScreen(route) {
     const counter = page.querySelector('[data-node-id="I100:69486;4506:172837;3644:78076"]');
     if (image) {
       if (Number.isInteger(state.selectedAlbumPhoto)) {
-        const photos = albumPhotos(document.getElementById('monitor-album-grid'));
+        const photos = albumPhotos(pages.get('monitor-album-grid'));
         const source = photos[state.selectedAlbumPhoto]?.querySelector('img[src$=".png"]');
         if (source) {
           image.src = source.getAttribute('src');
@@ -1051,7 +1081,7 @@ export function enterMonitorScreen(route) {
         restoreReplayPosition(video, position, playing, () => location.hash === `#${route}`);
       };
       if (video.readyState >= 1) restore();
-      else video.addEventListener('loadedmetadata', restore, { once: true });
+      else { video.addEventListener('loadedmetadata', restore, { once: true }); if(video.networkState!==2)video.load(); }
       if (playing) {
         let lastSaved = 0;
         const tick = timestamp => {

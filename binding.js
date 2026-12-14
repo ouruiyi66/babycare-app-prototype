@@ -1,6 +1,6 @@
 import {typePreset} from './typing-effect.js';
 const A='assets/';
-const img=(file,cls='',alt='')=>`<img class="${cls}" src="${A}${file}" alt="${alt}">`;
+const img=(file,cls='',alt='')=>`<img loading="lazy" decoding="async" class="${cls}" src="${A}${file}" alt="${alt}">`;
 const indicator='<div class="home-indicator"></div>';
 const back=(route)=>`<button class="flow-back" data-route="${route}" aria-label="返回上一步">${img('dfd2c.svg')}</button>`;
 const title=(text,sub='')=>`<header class="flow-title"><h1>${text}</h1>${sub?`<p>${sub}</p>`:''}</header>`;
@@ -67,7 +67,11 @@ export function enterBindingScreen(route){
   document.querySelector('#phone').classList.toggle('scan-active',route==='scan');
   if(route==='scan'&&!new URLSearchParams(location.search).has('freeze'))connectionTimer=setTimeout(()=>{if(location.hash==='#scan')location.hash='found';},2500);
   if(route==='connecting'&&!new URLSearchParams(location.search).has('freeze'))connectionTimer=setTimeout(()=>{if(location.hash==='#connecting')location.hash='family';},2000);
-  if(route==='name'||route==='welcome'){const wave=document.querySelector('#welcome .wave-animation');if(!wave.getAttribute('src'))wave.src='assets/cat-welcome-wave-24fps.webp';}
+  if(route!=='welcome'){
+    const wave=document.querySelector('#welcome .wave-animation');
+    if(wave.hasAttribute('src')){wave.removeAttribute('src');wave.classList.remove('is-ready');document.querySelector('#welcome .wave-poster').style.visibility='';}
+  }
+  if(route==='welcome'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const wave=document.querySelector('#welcome .wave-animation');if(!wave.getAttribute('src'))wave.src='assets/cat-welcome-wave-24fps.webp';}
   if(route==='welcome')document.querySelector('#welcome-name').textContent=petName;
   if(route==='dashboard')document.querySelector('#dashboard .overview-cat h2').textContent=petName;
 }

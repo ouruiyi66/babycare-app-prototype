@@ -4,6 +4,7 @@
   "private": true,
   "description": "Babycare standalone HTML/CSS/JS prototype handoff",
   "scripts": {
+    "mobile": "node tools/build-mobile.cjs",
     "build:cat": "node build-details.cjs",
     "build:assistant": "node build-assistant.cjs",
     "build:profile": "node build-profile.cjs",

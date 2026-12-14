@@ -1,0 +1,67 @@
+// Run after changes to prototype source. Generated HTML is the existing Pages entry.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),esbuild=require('esbuild');
+process.chdir(path.resolve(__dirname,'..'));
+const read=f=>fs.readFileSync(f,'utf8'),write=(f,s)=>fs.writeFileSync(f,s),hash=b=>crypto.createHash('sha256').update(b).digest('hex').slice(0,14);
+const map=JSON.parse(read('tools/images.json'));
+const fallback=process.env.BABYCARE_SOURCE||'.';
+const file=name=>fs.existsSync(name)?name:path.join(fallback,name);
+const inline=name=>{
+ const mime={png:'image/png',svg:'image/svg+xml',webp:'image/webp'}[name.split('.').pop()];
+ return 'data:'+mime+';base64,'+fs.readFileSync(file(name)).toString('base64');
+};
+const release='release';
+fs.mkdirSync(release,{recursive:true});
+const keys=Object.keys(map).filter(k=>!k.startsWith('onboarding/')).map(k=>k.slice(7));
+const escape=s=>s.replaceAll('.', '\\.');
+const pattern=new RegExp('(?<![\\w.-])('+keys.map(escape).join('|')+')(?![\\w.-])','g');
+function optimize(s){
+ return s.replaceAll('onboarding/assets/intro-animation.webp',map['onboarding/assets/intro-animation.webp'])
+  .replaceAll('onboarding/assets/intro-animation-poster.png',map['onboarding/assets/intro-animation-poster.png'])
+  .replace(pattern,name=>map['assets/'+name].slice(7));
+}
+const css=names=>names.map(n=>read(n+'.css')).join('\n');
+const boot=(markup,style,js)=>markup.replace('/* css */',()=>style).replace('/* boot */',()=>js.replace(/<\/script/gi,'<\\/script'));
+const chunks={};
+function bundle(name,core=false){
+ const seatFiles=Object.keys(map).filter(k=>k.startsWith('assets/seat-raw-'));
+ let source=read(name+'.js');
+ if(name==='seat-details'){
+  source=source.replace('/* seat artwork */{}',JSON.stringify(Object.fromEntries(seatFiles.map(k=>[k.slice(16,-4),map[k]]))))
+   .replace('/* tilt artwork */[]',JSON.stringify(Array.from({length:31},(_,i)=>map['assets/seat-tilt-recline/'+String(i+1).padStart(3,'0')+'.png'])));
+ }
+ const result=esbuild.buildSync({stdin:{contents:source,resolveDir:process.cwd(),sourcefile:name+'.js'},bundle:true,format:'esm',target:'safari15',minify:true,write:false,
+  external:core?Object.keys(chunks).map(n=>'./'+n+'.js'):[]});
+ let code=optimize(result.outputFiles[0].text);
+ for(const [n,url] of Object.entries(chunks))code=code.replaceAll('import("./'+n+'.js")','import("./'+url+'")');
+ return code;
+}
+for(const name of ['monitor-pages','seat-details','cat-details','assistant','profile','channel']){
+ const js=bundle(name);
+ const url=release+'/'+name+'-'+hash(js)+'.js';write(url,js);chunks[name]=url;
+}
+const worker="if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('SW_PATH').catch(()=>{}),{once:true});";
+let style=optimize(css(['styles','binding','tabs','detail-generated','cat-details','seat-details','monitor-generated','monitor-pages','channel','assistant-generated','assistant','profile-generated','profile']));
+style=style.replace(/url\(['"]?(assets\/(?:home-figma\/(?:new-background|header-add|header-notice|label-cat)\.svg|fast\/[\da-f]+\.webp))['"]?\)/g,(m,f)=>'url('+inline(f)+')');
+// The preview is painted behind the image only until the full asset is decoded.
+const previews=JSON.parse(read('tools/previews.json'));
+for(const [name,data] of Object.entries(previews)){
+ const src=map[name]||name;
+ style+='\nimg[src="'+src+'"]:not(.art-ready){background-image:url('+data+');background-size:100% 100%;background-repeat:no-repeat;background-position:center}';
+}
+let main=optimize(read('tools/main.html'));
+main=main.replace(/src="(assets\/[\w.-]+\.(?:svg|png))"/g,(m,n)=>fs.statSync(file(n)).size<9000?'src="'+inline(n)+'"':m);
+main=boot(main,style,bundle('app',true)+'\n'+read('preview-shortcuts.js')+worker.replace('SW_PATH','./sw.js'));
+write('index.html',main);
+const version=hash(main);
+function entryAssets(s){
+ return s.replace(/assets\/[\w.-]+\.(?:png|svg|webp)/g,name=>{
+  const n=map['onboarding/'+name]||'onboarding/'+name;
+  if(name.endsWith('intro-animation.webp'))return '../'+n;
+  return inline(n);
+ });
+}
+let entry=entryAssets(read('tools/entry.html'));
+let script=entryAssets(read('onboarding/app.js')).replace('BUILD_ID',version)+'\n;'+read('onboarding/prototype-hints.js')+'\n;'+read('preview-shortcuts.js')+worker.replace('SW_PATH','../sw.js');
+entry=boot(entry,css(['onboarding/generated','onboarding/app']),script);
+write('onboarding/index.html',entry);
+console.log({version,entry:Buffer.byteLength(entry),main:Buffer.byteLength(main),chunks});

@@ -13,7 +13,7 @@ const node=(parent,id)=>parent.querySelector(`[data-node-id="${id}"]`);
 const petMotionDurations=[500,2000,2500,2500,2416];
 let petMotionSerial=0,pendingPetResponse=false;
 const petMotionLoading=new Map(),petMotionStates=new Map();
-const petMotionURL=index=>`assets/cat-pet-motion-v4-${index}.webp`;
+const petMotionURL=index=>['assets/cat-pet-motion-v4-0.webp','assets/cat-pet-motion-v4-1.webp','assets/cat-pet-motion-v4-2.webp','assets/cat-pet-motion-v4-3.webp','assets/cat-pet-motion-v4-4.webp'][index];
 function preparePetMotion(index=0){
  if(!petMotionLoading.has(index)){const task=new Promise((resolve,reject)=>{const image=new Image();image.fetchPriority='low';image.onload=()=>resolve();image.onerror=()=>reject();image.src=petMotionURL(index);}).catch(()=>{petMotionLoading.delete(index);throw new Error('pet motion unavailable');});petMotionLoading.set(index,task);}
  return petMotionLoading.get(index);
@@ -138,11 +138,11 @@ export function mountCatDetails(){
  const close=document.createElement('button');close.type='button';close.className='personality-close';close.innerHTML='<img src="assets/detail-modal-close.svg" alt="">';action(close,'cat-growth','关闭性格变化总览');personality.append(close);fragment.append(personality);
  const share=modal('cat-share','32:3881','32:3346','32:4083');action(share.querySelector('.detail-modal-panel [data-name="icon_32px/叉"]'),'cat-growth','关闭分享弹窗');fragment.append(share);
  document.querySelector('.status-bar').before(fragment);
- const card=document.querySelector('#dashboard .overview-cat');action(card,'cat-entry','打开AI玩具猫详情');
- document.querySelector('.preview-controls nav').insertAdjacentHTML('beforeend','<a href="#cat-entry">AI玩具猫详情</a>');
+
+ document.querySelector('.preview-controls nav')?.insertAdjacentHTML('beforeend','<a href="#cat-entry">AI玩具猫详情</a>');
 }
 export function wireCatDetails(){
- const updatePetRoute=()=>{for(const page of petMotionStates.keys())if(location.hash!=='#'+page.id)stopPetMotion(page);if(['#cat-entry','#cat-detail','#cat-end'].includes(location.hash))preparePetMotion().then(()=>preparePetMotion(1)).then(()=>preparePetMotion(2)).then(()=>preparePetMotion(3)).then(()=>preparePetMotion(4)).catch(()=>{});if(pendingPetResponse){pendingPetResponse=false;if(location.hash==='#cat-end')requestAnimationFrame(()=>playPetMotion(document.querySelector('#cat-end')));}};
+ const updatePetRoute=()=>{for(const page of petMotionStates.keys())if(location.hash!=='#'+page.id)stopPetMotion(page);if(['#cat-entry','#cat-detail','#cat-end'].includes(location.hash))preparePetMotion().then(()=>{if(location.hash.startsWith('#cat-'))return preparePetMotion(1)}).catch(()=>{});if(pendingPetResponse){pendingPetResponse=false;if(location.hash==='#cat-end')requestAnimationFrame(()=>playPetMotion(document.querySelector('#cat-end')));}};
  addEventListener('hashchange',updatePetRoute);updatePetRoute();
  document.querySelector('#phone').addEventListener('click',e=>{
   const target=e.target.closest('[data-detail-route]');if(!target||target.closest('[inert]'))return;
