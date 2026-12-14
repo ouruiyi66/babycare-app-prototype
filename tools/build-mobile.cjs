@@ -39,7 +39,9 @@ function bundle(name,core=false){
  if(core)for(const m of code.matchAll(/["'`]([\w.-]+\.svg)["'`]/g))names.add('assets/'+m[1]);
  if(name==='cat-details')for(let i=0;i<=5;i++)names.add('assets/cat-bubble-'+i+'.svg');
  const icons={};
- for(const n of names)if(!n.startsWith('assets/fast/')&&fs.existsSync(file(n))&&fs.statSync(file(n)).size<=9500)icons[n]=read(file(n));
+ // Include the monitor's 50x9 watermark in the first video frame.
+ const firstFrame='assets/monitor/ec0a4c6c2cb8128c.svg';
+ for(const n of names)if(!n.startsWith('assets/fast/')&&fs.existsSync(file(n))&&fs.statSync(file(n)).size<=(n===firstFrame?16000:9500))icons[n]=read(file(n));
  return 'const __MOBILE_ICONS__='+JSON.stringify(icons)+';\n'+code;
 }
 for(const name of ['monitor-pages','seat-details','cat-details','assistant','profile','channel']){
