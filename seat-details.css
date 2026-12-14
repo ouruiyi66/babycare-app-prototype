@@ -29,7 +29,7 @@
 .seat-direction-option.seat-direction-selected .seat-direction-label { color:#fff; }
 /* The source SVG includes an uneven shadow margin; align text to its visible shape. */
 .seat-direction-option.seat-direction-selected[data-seat-direction="forward"] .seat-direction-label { transform:translateY(20px); }
-.seat-direction-option.seat-direction-selected[data-seat-direction="left"] .seat-direction-label { transform:translateX(-7px); }
+.seat-direction-option.seat-direction-selected[data-seat-direction="left"] .seat-direction-label { transform:translateX(-10px); }
 .seat-direction-option.seat-direction-selected[data-seat-direction="right"] .seat-direction-label { transform:translateX(10px); }
 .seat-rotation-quick p { left:0!important; top:0!important; width:100%!important; height:100%!important; display:flex; align-items:center; justify-content:center; color:#111!important; }
 .seat-rotation-quick.is-set p { color:#b8b8b8!important; }
