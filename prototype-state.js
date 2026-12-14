@@ -22,7 +22,7 @@ export function applyPrototypeState(){
   const scene=id==='scenes'||id==='scenes-empty'||id.startsWith('scene-');
   const ai=id==='ai';
   const profile=id==='profile'||id==='profile-empty'||id.startsWith('profile-');
-  page.toggleAttribute('data-prototype-locked', (scene&&state<1)||(profile&&state<1)||(ai&&state<2));
+  page.toggleAttribute('data-prototype-locked', (scene&&state<1)||(profile&&state<1)||(ai&&state<1));
  });
  phone.querySelectorAll('.screen .bottom nav a').forEach(a=>{a.removeAttribute('aria-disabled');a.removeAttribute('tabindex');});
 }

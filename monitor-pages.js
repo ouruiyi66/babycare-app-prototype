@@ -140,7 +140,18 @@ export function mountMonitorPages() {
     updateMonitorState({ replayStartedAt: Date.now(), replayElapsed: state.replayFinished ? 0 : (state.replayElapsed || 0), replayFinished: false });
     go(state.selectedEvent === 1 ? 'monitor-event-next' : 'monitor-event-playing');
   };
+  loopIcons = {
+    list: phone.querySelector('#monitor-music [data-node-id="97:62972"]')?.innerHTML,
+    single: phone.querySelector('#monitor-music-single [data-node-id="97:65964"]')?.innerHTML,
+  };
   const detail = phone.querySelector('#monitor-detail');
+  const restrictDetail = event => {
+    if (!event.target.closest('#monitor-detail')) return;
+    const state = readMonitorState();
+    const allowed = state.floatingWindow ? event.target.closest('.monitor-floating-window, .monitor-floating-screen [role="button"]') : state.privacy !== 'off' ? event.target.closest('[data-node-id="I95:34607;622:80894;622:80887"]') : true;
+    if (!allowed) { event.preventDefault(); event.stopImmediatePropagation(); }
+  };
+  for (const type of ['click', 'pointerdown', 'keydown']) detail.addEventListener(type, restrictDetail, true);
   const header = detail.querySelector('[data-node-id="95:34602"]');
   if (header) {
     const placeholder = document.createElement('div');
@@ -310,6 +321,10 @@ export function mountMonitorPages() {
     controlPad.addEventListener('blur', restore);
   }
   textTarget(phone.querySelector('#monitor-fence'), '保存', () => go('monitor-tracking'));
+  const fence = phone.querySelector('#monitor-fence');
+  const fenceSave = fence.querySelector('[data-node-id="101:73120"]');
+  if (fenceSave) { fenceSave.dataset.hotspot = ''; fenceSave.setAttribute('role','button'); fenceSave.tabIndex=0; fenceSave.setAttribute('aria-label','保存围栏'); fenceSave.addEventListener('click', () => go('monitor-tracking')); fenceSave.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();go('monitor-tracking');} }); }
+  target(fence, '1:604', () => go('monitor-tracking'), '关闭围栏编辑');
   for (const route of ['monitor-music', 'monitor-music-playing', 'monitor-music-single', 'monitor-music-timer', 'monitor-music-timed']) {
     const page = phone.querySelector(`#${route}`);
     const timerSource = document.createElement('div');
@@ -338,8 +353,11 @@ export function mountMonitorPages() {
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); go('monitor-detail'); }
       });
     }
-    textTarget(page, '列表循环', () => { updateMonitorState({ musicLoop: 'single' }); go('monitor-music-single'); });
-    textTarget(page, '单曲循环', () => { updateMonitorState({ musicLoop: 'list' }); go('monitor-music'); });
+    for (const text of ['列表循环', '单曲循环']) textTarget(page, text, () => {
+      const next = readMonitorState().musicLoop === 'single' ? 'list' : 'single';
+      updateMonitorState({ musicLoop: next }); refreshMonitorScreen(route);
+      showMonitorToast(page, next === 'single' ? '单曲循环' : '列表循环');
+    });
     const timerLabel = [...page.querySelectorAll('p')].find(el => el.textContent.trim() === '定时');
     const timerButton = timerLabel?.parentElement;
     if (timerButton) {
@@ -405,10 +423,10 @@ export function mountMonitorPages() {
   for (let i = 1; i <= 4; i++) {
     const page = phone.querySelector(`#monitor-guide-${i}`);
     if (i < 4) textTarget(page, '跳过引导', endGuide);
-    target(page, guideButtons[i - 1], i >= 3 ? endGuide : () => go(`monitor-guide-${i + 1}`), i === 4 ? '我知道啦' : '下一步');
+    target(page, guideButtons[i - 1], i >= 4 ? endGuide : () => go(`monitor-guide-${i + 1}`), i === 4 ? '我知道啦' : '下一步');
   }
   const events = phone.querySelector('#monitor-events');
-  target(events, '97:45044', () => go('monitor-event-date'), '选择日期');
+  target(events, '97:45048', () => go('monitor-event-date'), '选择日期');
   target(events, '97:45053', () => go('monitor-event-filter'), '筛选动态');
   const calendar = phone.querySelector('#monitor-event-date');
   const calendarBody = calendar.querySelector('[data-node-id="I97:53483;701:53132"]');
@@ -477,7 +495,7 @@ export function mountMonitorPages() {
   target(events, '25:20731', () => go('monitor-events-collapsed'), '收起时间轴');
   const collapsed = phone.querySelector('#monitor-events-collapsed');
   target(collapsed, '97:54931', () => go('monitor-events'), '展开时间轴');
-  target(collapsed, '97:54921', () => go('monitor-event-date'), '选择日期');
+  target(collapsed, '97:54517', () => go('monitor-event-date'), '选择日期');
   target(collapsed, '97:54930', () => go('monitor-event-filter'), '筛选动态');
   const filterPage = phone.querySelector('#monitor-event-filter');
   const filterLabels = ['全部动态', '宝宝哭声', '检测到趴睡', '面部可能被遮挡', '靠近围栏边界', '睡眠检测', '离开围栏'];
@@ -607,6 +625,7 @@ export function mountMonitorPages() {
     });
   }
   const albumItem = phone.querySelector('#monitor-album-item');
+  target(albumItem, '31:42429', () => showMonitorToast(albumItem, '已保存'), '下载瞬间');
   let photoGesture = null;
   albumItem.addEventListener('pointerdown', event => { photoGesture = { x: event.clientX, y: event.clientY }; });
   albumItem.addEventListener('pointerup', event => {
@@ -744,7 +763,6 @@ export function mountMonitorPages() {
     ['monitor-report', '95:37083', 'monitor-report-info', '查看报告说明'],
     ['monitor-report-info', '25:23443', 'monitor-report', '关闭说明'],
     ['monitor-album', '31:43289', 'monitor-album-date', '选择月份'],
-    ['monitor-album-item', '31:42429', 'monitor-album-saved', '下载瞬间'],
     ['monitor-album-saved', '31:42431', 'monitor-album', '返回相册'],
     ['monitor-album-grid', '31:42441', 'monitor-album-manage', '管理相册'],
     ['monitor-ai-care', '31:45738', 'monitor-tracking', '追踪看护'],
@@ -774,6 +792,11 @@ export function mountMonitorPages() {
   return { frames, target, go, readMonitorState, updateMonitorState };
 }
 
+function showMonitorToast(page, message) {
+  page.querySelector('.monitor-dynamic-toast')?.remove();
+  const toast=document.createElement('div'); toast.className='monitor-dynamic-toast'; toast.setAttribute('role','status'); toast.textContent=message; page.append(toast); setTimeout(()=>toast.remove(), 1600);
+}
+let loopIcons = {};
 let monitorTimer;
 let privacyRememberDraft = false;
 let replayAnimation;
@@ -837,6 +860,11 @@ export function refreshMonitorScreen(route) {
     if (title) title.textContent = state.eventFilter;
     const date = page.querySelector('[data-node-id="97:45049"]');
     if (date) date.textContent = state.eventDate.replaceAll('-', '/');
+  }
+  if (['monitor-event-date','monitor-event-filter','monitor-event-more','monitor-events-collapsed'].includes(route)) {
+    const date=page.querySelector('[data-node-id$=";97:45049"], [data-node-id="97:45049"], [data-node-id="97:54518"]');
+    if(date)date.textContent=state.eventDate.replaceAll('-', '/');
+    if(route==='monitor-event-more') ['97:45061','97:45068','97:45075'].forEach((id,index)=>{const row=page.querySelector(`[data-node-id="${id}"]`); if(row)row.parentElement.hidden=state.deletedEvents.includes(index)||(state.eventFilter!=='全部动态'&&state.eventFilter!==['宝宝哭声','靠近围栏边界','睡眠检测'][index]);});
   }
   if (route === 'monitor-events-collapsed') {
     ['97:54529', '97:54536', '97:54543'].forEach((id, index) => {
@@ -910,6 +938,12 @@ export function refreshMonitorScreen(route) {
     if (label && state.musicTimer) label.textContent = state.musicTimer === 'sleep' ? '宝宝入睡后关闭' : `${state.musicTimer}min后关闭`;
   }
   if (route.startsWith('monitor-music') && route !== 'monitor-music-timer-options') {
+    const loopLabel = [...page.querySelectorAll('p')].find(el => el.dataset.loopLabel || ['列表循环','单曲循环'].includes(el.textContent.trim()));
+    if (loopLabel) {
+      loopLabel.dataset.loopLabel=''; loopLabel.textContent = state.musicLoop === 'single' ? '单曲循环' : '列表循环'; loopLabel.parentElement?.setAttribute('aria-label', loopLabel.textContent);
+      const icon=loopLabel.nextElementSibling;
+      if(icon && loopIcons[state.musicLoop]) icon.innerHTML=loopIcons[state.musicLoop];
+    }
     const categories = ['摇篮曲', '欢快儿歌', '睡前小故事'];
     const tracks = [
       ['乖宝宝快睡觉', '小小摇篮', '小星星晚安', '月亮船', '梦中的摇篮', '晚安宝贝'],
@@ -1014,6 +1048,8 @@ export function enterMonitorScreen(route) {
       }
     }
   } else if (route === 'monitor-recording') {
+    const label = document.querySelector('#monitor-recording [data-node-id="I97:40995;7798:137512"]');
+    const tick = () => { if (location.hash !== '#monitor-recording') return; const elapsed = Math.max(0, 10 - Math.ceil(((readMonitorState().recordingUntil || Date.now()) - Date.now()) / 1000)); if (label) label.textContent = `00:00:${String(elapsed).padStart(2,'0')}`; requestAnimationFrame(tick); }; tick();
     const remaining = Math.max(0, (readMonitorState().recordingUntil || Date.now()) - Date.now());
     monitorTimer = setTimeout(() => {
       updateMonitorState({ recordingUntil: null });

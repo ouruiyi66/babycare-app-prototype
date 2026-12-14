@@ -147,7 +147,11 @@ export function wireCatDetails(){
  document.querySelector('#phone').addEventListener('click',e=>{
   const target=e.target.closest('[data-detail-route]');if(!target||target.closest('[inert]'))return;
   let next=target.dataset.detailRoute;
-  if(target.classList.contains('detail-pet-hit'))pendingPetResponse=true;
+  if(target.classList.contains('detail-pet-hit')){
+   const page=target.closest('.detail-page'),content=page?.querySelector('.detail-content');
+   if(content&&!content.querySelector('.detail-end-reply')){node(content,page.id==='cat-entry'?'32:2378':'32:2241')?.remove();const diary=content.querySelector('.detail-diary-hit');if(diary)diary.dataset.detailRoute='cat-pet';const reply=document.createElement('div');reply.className='detail-end-reply';reply.innerHTML='<span class="detail-end-responded">已回应</span><img class="detail-end-paws" src="assets/detail-end-paws.svg" alt=""><span class="detail-end-bubble">你的摸摸，MI 收到啦～</span>';content.append(reply);target.remove();}
+   playPetMotion(page);return;
+  }
   location.hash=next;
  });
  document.querySelector('#phone').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-detail-route]')){e.preventDefault();e.target.click();}});
