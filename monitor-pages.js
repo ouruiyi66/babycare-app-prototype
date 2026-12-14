@@ -171,7 +171,7 @@ export function mountMonitorPages(){
     if (video) video.pause();
     updateMonitorState(state => {
       state.replayElapsed = video ? video.currentTime * 1000 : (state.replayElapsed || 0);
-      state.replayDuration = video && Number.isFinite(video.duration) ? video.duration * 1000 : (state.replayDuration || 0);
+      state.replayDuration = video && Number.isFinite(video.duration) ? Math.min(video.duration, 2) * 1000 : (state.replayDuration || 0);
       state.replayFinished = false;
       state.replayStartedAt = null;
       return state;
@@ -578,7 +578,7 @@ export function mountMonitorPages(){
         const state = readMonitorState();
         if (state.selectedEvent === 0 && !state.deletedEvents.includes(1)) startReplay(1);
         else {
-          updateMonitorState({ replayElapsed: video.duration * 1000, replayDuration: video.duration * 1000, replayStartedAt: null, replayFinished: true });
+          updateMonitorState({ replayElapsed: Math.min(video.duration, 2) * 1000, replayDuration: Math.min(video.duration, 2) * 1000, replayStartedAt: null, replayFinished: true });
           go('monitor-event-ended');
         }
       });
@@ -625,7 +625,7 @@ export function mountMonitorPages(){
           const delta = (event.clientX - drag.x) / scale;
           const progress = Math.max(0, Math.min(1, drag.progress - delta / 40));
           const video = replayVideo();
-          const duration = video && Number.isFinite(video.duration) ? video.duration : (state.replayDuration || 0) / 1000;
+          const duration = video && Number.isFinite(video.duration) ? Math.min(video.duration, 2) : (state.replayDuration || 0) / 1000;
           if (video && duration) video.currentTime = progress * duration;
           updateMonitorState({ replayElapsed: progress * duration * 1000, replayFinished: false });
           move((state.replayOffset || 0) - progress * 40);
@@ -638,7 +638,7 @@ export function mountMonitorPages(){
           event.preventDefault();
           const video = replayVideo();
           if (!video || !Number.isFinite(video.duration)) return;
-          video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + (event.key === 'ArrowLeft' ? -1 : 1)));
+          video.currentTime = Math.max(0, Math.min(Math.min(video.duration, 2), video.currentTime + (event.key === 'ArrowLeft' ? -1 : 1)));
           updateMonitorState({ replayElapsed: video.currentTime * 1000, replayFinished: false });
           axis.restoreTimeline();
         });
@@ -853,7 +853,7 @@ let replayAnimation;
 let sharedReplayVideo;
 function replayProgress(state) {
   const video = document.querySelector('.monitor-page:not([hidden]) .monitor-replay-video');
-  if (video && Number.isFinite(video.duration) && video.duration > 0) return Math.min(1, video.currentTime / video.duration);
+  if (video && Number.isFinite(video.duration) && video.duration > 0) return Math.min(1, video.currentTime / Math.min(video.duration, 2));
   return state.replayDuration ? Math.min(1, (state.replayElapsed || 0) / state.replayDuration) : 0;
 }
 function restoreReplayPosition(video, position, playing, isCurrent) {
@@ -1077,8 +1077,9 @@ export function enterMonitorScreen(route) {
       const restore = () => {
         if (location.hash !== `#${route}` || !Number.isFinite(video.duration)) return;
         const state = readMonitorState();
-        const position = state.replayFinished ? video.duration : Math.min(video.duration, (state.replayElapsed || 0) / 1000);
-        updateMonitorState({ replayDuration: video.duration * 1000 });
+        const duration = Math.min(video.duration, 2);
+        const position = state.replayFinished ? duration : Math.min(duration, (state.replayElapsed || 0) / 1000);
+        updateMonitorState({ replayDuration: duration * 1000 });
         restoreReplayPosition(video, position, playing, () => location.hash === `#${route}`);
       };
       if (video.readyState >= 1) restore();
@@ -1087,11 +1088,12 @@ export function enterMonitorScreen(route) {
         let lastSaved = 0;
         const tick = timestamp => {
           if (location.hash !== `#${route}`) return;
+          if (!video.paused && !video.seeking && video.currentTime >= Math.min(video.duration, 2)) { video.pause(); video.dispatchEvent(new Event('ended')); return; }
           const state = readMonitorState();
           const axis = document.querySelector(`#${route} [aria-label="拖动时间轴"]`);
           if (axis && !axis.dataset.dragging) axis.moveTimeline?.((state.replayOffset || 0) - replayProgress(state) * 40);
           if (!video.paused && !video.seeking && timestamp - lastSaved >= 250) {
-            updateMonitorState({ replayElapsed: video.currentTime * 1000, replayDuration: video.duration * 1000 });
+            updateMonitorState({ replayElapsed: video.currentTime * 1000, replayDuration: Math.min(video.duration, 2) * 1000 });
             lastSaved = timestamp;
           }
           replayAnimation = requestAnimationFrame(tick);

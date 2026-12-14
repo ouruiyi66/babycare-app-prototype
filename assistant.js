@@ -93,7 +93,7 @@ export function mountAssistant(onClose){
   if(['14','15'].includes(spec.name)){node(page,spec.name==='14'?'131:40945':'131:41164').style.zIndex='10';node(page,spec.name==='14'?'131:40946':'131:41165').style.zIndex='20';}
   if(spec.name==='14'){
    page.querySelectorAll('[data-assistant-route]').forEach(el=>{delete el.dataset.assistantRoute;delete el.dataset.hotspot;el.removeAttribute('role');el.removeAttribute('tabindex');el.removeAttribute('aria-label');});
-   action(page,'assistant-15','点击任意位置选择照片');
+   const gallery=node(page,'131:40953');gallery?.querySelectorAll(':scope > div > div').forEach((photo,index)=>action(photo,'assistant-15',`选择第${index+1}张照片`));
    let down=null,moved=false;
    page.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};moved=false;},true);
    page.addEventListener('pointermove',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)moved=true;},true);
