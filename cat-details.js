@@ -11,10 +11,10 @@ const specs={
  'cat-growth':['32:3346',1338,'32:3544','cat-end'],
 };
 const node=(parent,id)=>parent.querySelector(`[data-node-id="${id}"]`);
-const petMotionDurations=[500,2000,2500,2500,2416];
+const petMotionDurations=[9916];
 let petMotionSerial=0,pendingPetResponse=false;
 const petMotionLoading=new Map(),petMotionStates=new Map();
-const petMotionURL=index=>['assets/cat-pet-motion-v4-0.webp','assets/cat-pet-motion-v4-1.webp','assets/cat-pet-motion-v4-2.webp','assets/cat-pet-motion-v4-3.webp','assets/cat-pet-motion-v4-4.webp'][index];
+const petMotionURL=()=> 'assets/cat-pet-motion-continuous.webp';
 function preparePetMotion(index=0){
  if(!petMotionLoading.has(index)){const task=new Promise((resolve,reject)=>{const image=new Image();image.fetchPriority='low';image.onload=()=>resolve();image.onerror=()=>reject();image.src=petMotionURL(index);}).catch(()=>{petMotionLoading.delete(index);throw new Error('pet motion unavailable');});petMotionLoading.set(index,task);}
  return petMotionLoading.get(index);
@@ -32,7 +32,7 @@ function playPetMotion(page){
   preparePetMotion(index).then(()=>{
    if(!isCurrent())return;
    const image=document.createElement('img');state.nextImage=image;image.alt='';image.draggable=false;image.className='cat-pet-motion';
-   Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',visibility:'hidden',transform:'translate(2%,1%) scale(1.04)',transformOrigin:'50% 100%'});
+   Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',visibility:'hidden',transform:'translate(7%,-6%) scale(.96)',transformOrigin:'50% 100%'});
    image.onload=()=>{if(!isCurrent()){image.remove();return;}clearNotice();original.style.visibility='hidden';state.image?.remove();image.style.visibility='visible';state.image=image;state.nextImage=null;if(index===0)prefetchNext(1);state.timer=setTimeout(()=>{if(index+1<petMotionDurations.length)showPart(index+1);else stopPetMotion(page);},petMotionDurations[index]);};
    image.onerror=()=>stopPetMotion(page);cat.append(image);image.src=petMotionURL(index)+'#play-'+(++petMotionSerial);
   }).catch(()=>{if(petMotionStates.get(page)===state)stopPetMotion(page);});
@@ -143,7 +143,7 @@ export function mountCatDetails(){
  document.querySelector('.preview-controls nav')?.insertAdjacentHTML('beforeend','<a href="#cat-entry">AI玩具猫详情</a>');
 }
 export function wireCatDetails(){
- const updatePetRoute=()=>{for(const page of petMotionStates.keys())if(location.hash!=='#'+page.id)stopPetMotion(page);if(['#cat-entry','#cat-detail','#cat-end'].includes(location.hash))preparePetMotion().then(()=>{if(location.hash.startsWith('#cat-'))return preparePetMotion(1)}).catch(()=>{});if(pendingPetResponse){pendingPetResponse=false;if(location.hash==='#cat-end')requestAnimationFrame(()=>playPetMotion(document.querySelector('#cat-end')));}};
+ const updatePetRoute=()=>{for(const page of petMotionStates.keys())if(location.hash!=='#'+page.id)stopPetMotion(page);if(['#cat-entry','#cat-detail','#cat-end'].includes(location.hash))preparePetMotion().catch(()=>{});if(pendingPetResponse){pendingPetResponse=false;if(location.hash==='#cat-end')requestAnimationFrame(()=>playPetMotion(document.querySelector('#cat-end')));}};
  addEventListener('hashchange',updatePetRoute);updatePetRoute();
  document.querySelector('#phone').addEventListener('click',e=>{
   const target=e.target.closest('[data-detail-route]');if(!target||target.closest('[inert]'))return;
