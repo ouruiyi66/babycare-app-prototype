@@ -191,7 +191,7 @@ export function mountMonitorPages(){
   const restrictDetail = event => {
     if (!event.target.closest('#monitor-detail')) return;
     const state = readMonitorState();
-    const allowed = state.floatingWindow ? event.target.closest('.monitor-floating-window, .monitor-floating-screen [role="button"]') : state.privacy !== 'off' ? event.target.closest('[data-node-id="I95:34607;622:80894;622:80887"]') : true;
+    const allowed = state.floatingWindow ? event.target.closest('.monitor-floating-window, .monitor-floating-screen [role="button"]') : true;
     if (!allowed) { event.preventDefault(); event.stopImmediatePropagation(); }
   };
   for (const type of ['click', 'pointerdown', 'keydown']) detail.addEventListener(type, restrictDetail, true);
@@ -300,7 +300,7 @@ export function mountMonitorPages(){
   ]) target(detail, id, () => go(destination), label);
   target(detail, '1:6740', capture, '截图');
   target(detail, '1:6744', openFullscreen, '全屏查看');
-  target(detail, '1:6734', () => { if (readMonitorState().privacy === 'off') enablePrivacy(); }, '隐私保护');
+  target(detail, '1:6734', () => { if (readMonitorState().privacy === 'off') enablePrivacy(); else { updateMonitorState({privacy:'off'}); refreshMonitorScreen('monitor-detail'); } }, '隐私保护');
   target(detail, '1:6735', () => go(readMonitorState().guideSeen ? 'monitor-events' : 'monitor-guide-1'), '查看看护动态');
   textTarget(phone.querySelector('#monitor-sleep-confirm'), '取消', () => go('monitor-detail'));
   textTarget(phone.querySelector('#monitor-sleep-confirm'), '确认', () => {
