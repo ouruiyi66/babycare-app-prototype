@@ -10,10 +10,10 @@ const specs={
  'cat-growth':['32:3346',1338,'32:3544','cat-end'],
 };
 const node=(parent,id)=>parent.querySelector(`[data-node-id="${id}"]`);
-const petMotionDurations=[2500,2500,2500,2416];
+const petMotionDurations=[500,2000,2500,2500,2416];
 let petMotionSerial=0,pendingPetResponse=false;
 const petMotionLoading=new Map(),petMotionStates=new Map();
-const petMotionURL=index=>`assets/cat-pet-motion-v3-${index}.webp`;
+const petMotionURL=index=>`assets/cat-pet-motion-v4-${index}.webp`;
 function preparePetMotion(index=0){
  if(!petMotionLoading.has(index)){const task=new Promise((resolve,reject)=>{const image=new Image();image.fetchPriority='low';image.onload=()=>resolve();image.onerror=()=>reject();image.src=petMotionURL(index);}).catch(()=>{petMotionLoading.delete(index);throw new Error('pet motion unavailable');});petMotionLoading.set(index,task);}
  return petMotionLoading.get(index);
@@ -27,12 +27,12 @@ function playPetMotion(page){
  const showNoticeLater=()=>{clearNotice();state.noticeTimer=setTimeout(()=>{if(!isCurrent())return;const notice=document.createElement('span');state.notice=notice;notice.textContent='小猫正在准备动作…';notice.setAttribute('role','status');Object.assign(notice.style,{position:'absolute',left:'50%',bottom:'8px',transform:'translateX(-50%)',padding:'7px 12px',borderRadius:'16px',background:'rgba(45,45,45,.78)',color:'#fff',font:'12px/18px "PingFang SC",sans-serif',whiteSpace:'nowrap',pointerEvents:'none',zIndex:'3'});cat.append(notice);},500);};
  const prefetchNext=index=>{if(index>=petMotionDurations.length||!isCurrent())return;preparePetMotion(index).then(()=>prefetchNext(index+1)).catch(()=>{});};
  const showPart=index=>{
-  if(!isCurrent())return;showNoticeLater();
+  if(!isCurrent())return;
   preparePetMotion(index).then(()=>{
    if(!isCurrent())return;
    const image=document.createElement('img');state.nextImage=image;image.alt='';image.draggable=false;image.className='cat-pet-motion';
-   Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',transform:'translate(10px,-10px)'});
-   image.onload=()=>{if(!isCurrent()){image.remove();return;}clearNotice();original.style.visibility='hidden';state.image?.remove();state.image=image;state.nextImage=null;if(index===0)prefetchNext(1);state.timer=setTimeout(()=>{if(index+1<petMotionDurations.length)showPart(index+1);else stopPetMotion(page);},petMotionDurations[index]);};
+   Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',visibility:'hidden',transform:'translate(10px,-10px)'});
+   image.onload=()=>{if(!isCurrent()){image.remove();return;}clearNotice();original.style.visibility='hidden';state.image?.remove();image.style.visibility='visible';state.image=image;state.nextImage=null;if(index===0)prefetchNext(1);state.timer=setTimeout(()=>{if(index+1<petMotionDurations.length)showPart(index+1);else stopPetMotion(page);},petMotionDurations[index]);};
    image.onerror=()=>stopPetMotion(page);cat.append(image);image.src=petMotionURL(index)+'#play-'+(++petMotionSerial);
   }).catch(()=>{if(petMotionStates.get(page)===state)stopPetMotion(page);});
  };
@@ -142,7 +142,7 @@ export function mountCatDetails(){
  document.querySelector('.preview-controls nav').insertAdjacentHTML('beforeend','<a href="#cat-entry">AI玩具猫详情</a>');
 }
 export function wireCatDetails(){
- const updatePetRoute=()=>{for(const page of petMotionStates.keys())if(location.hash!=='#'+page.id)stopPetMotion(page);if(['#cat-entry','#cat-detail','#cat-end'].includes(location.hash))setTimeout(()=>{if(['#cat-entry','#cat-detail','#cat-end'].includes(location.hash))preparePetMotion().catch(()=>{});},900);if(pendingPetResponse){pendingPetResponse=false;if(location.hash==='#cat-end')requestAnimationFrame(()=>playPetMotion(document.querySelector('#cat-end')));}};
+ const updatePetRoute=()=>{for(const page of petMotionStates.keys())if(location.hash!=='#'+page.id)stopPetMotion(page);if(['#cat-entry','#cat-detail','#cat-end'].includes(location.hash))preparePetMotion().then(()=>preparePetMotion(1)).then(()=>preparePetMotion(2)).then(()=>preparePetMotion(3)).then(()=>preparePetMotion(4)).catch(()=>{});if(pendingPetResponse){pendingPetResponse=false;if(location.hash==='#cat-end')requestAnimationFrame(()=>playPetMotion(document.querySelector('#cat-end')));}};
  addEventListener('hashchange',updatePetRoute);updatePetRoute();
  document.querySelector('#phone').addEventListener('click',e=>{
   const target=e.target.closest('[data-detail-route]');if(!target||target.closest('[inert]'))return;

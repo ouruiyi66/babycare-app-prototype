@@ -3,7 +3,7 @@ import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v
 import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyPrototypeState,showFirstDeviceGuide,showSceneCompletionGuide} from './prototype-state.js?v=feedback-20261214-1';
 import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=lazy-images-1';
 import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=feedback-guide-switch-2';
-import {mountCatDetails,wireCatDetails} from './cat-details.js?v=feedback-20261214-1';
+import {mountCatDetails,wireCatDetails} from './cat-details.js?v=cat-motion-v4-home-1';
 import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=welcome-wave-1';
 import {mountTabScreens} from './tabs.js?v=scene-copy-restore-1';
 import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=scene-guide-overlay-1';
