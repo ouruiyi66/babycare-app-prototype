@@ -2,7 +2,7 @@ import {animateTabChange} from './tab-motion.js';
 import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v=lazy-images-1';
 import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyPrototypeState,showFirstDeviceGuide,showSceneCompletionGuide} from './prototype-state.js?v=scene-switch-3';
 import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=lazy-images-1';
-import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=lazy-tilt-2';
+import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=seat-entry-fix-1';
 import {mountCatDetails,wireCatDetails} from './cat-details.js?v=lazy-images-1';
 import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=lossless-images-1';
 import {mountTabScreens} from './tabs.js?v=mobile-opt-1';
@@ -119,6 +119,7 @@ function render(afterSeatExit=false){
 }
 addEventListener('hashchange',render);
 const dashboardMonitor=document.querySelector('#dashboard .monitor-card');dashboardMonitor.dataset.hotspot='';dashboardMonitor.setAttribute('role','button');dashboardMonitor.setAttribute('aria-label','查看智能婴儿看护器');dashboardMonitor.tabIndex=0;dashboardMonitor.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dashboardMonitor.click();}});dashboardMonitor.addEventListener('click',()=>{const state=readMonitorState();location.hash=state.sleeping?'monitor-sleep':'monitor-detail';});
+const dashboardSeat=document.querySelector('#dashboard .overview-seat');dashboardSeat.dataset.hotspot='';dashboardSeat.setAttribute('role','button');dashboardSeat.setAttribute('aria-label','打开儿童安全汽座详情');dashboardSeat.tabIndex=0;dashboardSeat.addEventListener('click',()=>{location.hash='seat-detail';});dashboardSeat.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();dashboardSeat.click();}});
 document.querySelector('.close').onclick=()=>{location.hash=aiReturn;};
 document.querySelector('.back').onclick=()=>{location.hash='home';};
 const carousel=document.querySelector('#carousel'), originals=[...carousel.querySelectorAll('.device-card')];
