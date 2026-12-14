@@ -109,9 +109,21 @@ export function mountMonitorPages() {
       saveScrollTimer=setTimeout(()=>updateMonitorState(state => { state.scroll[route] = offset; return state; }),150);
     }, { passive: true });
     page.append(scroll);
+    if (['monitor-album','monitor-album-grid','monitor-album-manage','monitor-report'].includes(route)) {
+      const indicator=scroll.querySelector('[data-name="Home Indicator - On Light"]');
+      if(indicator){indicator.classList.add('monitor-fixed-indicator');page.append(indicator);}
+    }
     phone.append(page);
   }
   const go = route => { location.hash = route; };
+  const capture = () => {
+    const page=phone.querySelector('#monitor-detail'), visual=page.querySelector('[data-node-id="I95:34603;6372:251318"] img');
+    if(!visual || matchMedia('(prefers-reduced-motion: reduce)').matches){showMonitorToast(page,'截图已保存');return;}
+    const from=visual.getBoundingClientRect(), host=phone.getBoundingClientRect(), scale=host.width/375;
+    const thumb=visual.cloneNode();thumb.className='monitor-capture-thumb';Object.assign(thumb.style,{left:`${(from.left-host.left)/scale}px`,top:`${(from.top-host.top)/scale}px`,width:`${from.width/scale}px`,height:`${from.height/scale}px`});phone.append(thumb);
+    const animation=thumb.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${(16-(from.left-host.left)/scale)}px,${(96-(from.top-host.top)/scale)}px) scale(.24)`,opacity:.9}],{duration:480,easing:'cubic-bezier(.25,.7,.25,1)',fill:'forwards'});
+    animation.finished.then(()=>{showMonitorToast(page,'截图已保存');setTimeout(()=>thumb.remove(),450);}).catch(()=>thumb.remove());
+  };
   const replayVideo = () => phone.querySelector('.monitor-page:not([hidden]) .monitor-replay-video');
   const startReplay = index => {
     if (readMonitorState().deletedEvents.includes(index)) return;
@@ -160,6 +172,8 @@ export function mountMonitorPages() {
     header.classList.add('monitor-detail-fixed-header');
     detail.append(header);
   }
+  const musicCard=detail.querySelector('[data-node-id="95:34650"]');
+  if(musicCard){const mini=document.createElement('button');mini.type='button';mini.className='monitor-mini-player';mini.hidden=true;mini.setAttribute('aria-label','暂停安抚音乐');mini.addEventListener('click',event=>{event.stopPropagation();const state=readMonitorState();updateMonitorState({musicPlaying:!state.musicPlaying});refreshMonitorScreen('monitor-detail');});musicCard.append(mini);}
   const settings = phone.querySelector('#monitor-settings');
   const settingsHeader = settings.querySelector('[data-node-id="100:72396"]');
   const settingsContent = settings.querySelector('[data-node-id="100:72395"]');
@@ -236,7 +250,7 @@ export function mountMonitorPages() {
     else enablePrivacy();
   }, '隐私保护开关');
   target(detail, '1:604', () => go('dashboard'), '返回首页');
-  target(detail, '1:4913', () => go('monitor-capture'), '截图');
+  target(detail, '1:4913', capture, '截图');
   target(detail, '1:4916', () => go('monitor-record-confirm'), '录像');
   target(detail, '1:4919', () => go('monitor-control'), '云台控制');
   target(detail, 'I95:34602;3644:78114', () => go('monitor-settings'), '设备设置');
@@ -249,11 +263,11 @@ export function mountMonitorPages() {
     ['1:6738', 'monitor-music', '打开安抚音乐'],
     ['1:6736', 'monitor-album', '查看时光相册'],
     ['1:6739', 'monitor-sleep-confirm', '让看护器休眠'],
-    ['1:6740', 'monitor-capture', '截图'],
     ['1:6741', 'monitor-record-confirm', '录像'],
     ['1:6742', 'monitor-control', '云台控制'],
     ['31:44405', 'monitor-settings', '设备设置'],
   ]) target(detail, id, () => go(destination), label);
+  target(detail, '1:6740', capture, '截图');
   target(detail, '1:6744', openFullscreen, '全屏查看');
   target(detail, '1:6734', () => { if (readMonitorState().privacy === 'off') enablePrivacy(); }, '隐私保护');
   target(detail, '1:6735', () => go(readMonitorState().guideSeen ? 'monitor-events' : 'monitor-guide-1'), '查看看护动态');
@@ -324,7 +338,7 @@ export function mountMonitorPages() {
   const fence = phone.querySelector('#monitor-fence');
   const fenceSave = fence.querySelector('[data-node-id="101:73120"]');
   if (fenceSave) { fenceSave.dataset.hotspot = ''; fenceSave.setAttribute('role','button'); fenceSave.tabIndex=0; fenceSave.setAttribute('aria-label','保存围栏'); fenceSave.addEventListener('click', () => go('monitor-tracking')); fenceSave.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();go('monitor-tracking');} }); }
-  target(fence, '1:604', () => go('monitor-tracking'), '关闭围栏编辑');
+  target(fence, '101:73117', () => go('monitor-tracking'), '关闭围栏编辑');
   for (const route of ['monitor-music', 'monitor-music-playing', 'monitor-music-single', 'monitor-music-timer', 'monitor-music-timed']) {
     const page = phone.querySelector(`#${route}`);
     const timerSource = document.createElement('div');
@@ -380,7 +394,7 @@ export function mountMonitorPages() {
       const row = element.closest('[data-name="Component 37"]') || element.parentElement?.parentElement;
       if (!row || row.dataset.musicBound) return;
       row.dataset.musicBound = 'true'; row.dataset.hotspot = ''; row.setAttribute('role', 'button'); row.tabIndex = 0;
-      const select = () => { updateMonitorState({ musicTrack: index }); refreshMonitorScreen(route); };
+      const select = event => { event?.stopPropagation(); updateMonitorState({ musicTrack: index, musicPlaying: true, musicStarted: true }); refreshMonitorScreen(route); };
       row.addEventListener('click', select);
       row.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(); } });
     });
@@ -404,7 +418,7 @@ export function mountMonitorPages() {
   }, '宝宝入睡后关闭');
   target(phone.querySelector('#monitor-settings'), '100:72404', () => go('monitor-ai-care'), 'AI智能看护');
   target(phone.querySelector('#monitor-ai-care'), '100:72676', () => go('monitor-tracking'), '追踪看护');
-  target(phone.querySelector('#monitor-tracking'), '100:72792', () => go('monitor-fence'), '安全围栏区域');
+  target(phone.querySelector('#monitor-tracking'), '100:72793', () => go('monitor-fence'), '安全围栏区域');
   const tracking = phone.querySelector('#monitor-tracking');
   for (const [id, key, defaultValue] of [
     ['100:72783', 'capture', true], ['100:72785', 'follow', true],
@@ -490,8 +504,6 @@ export function mountMonitorPages() {
     }, amount < 0 ? '上个月' : '下个月');
   }
   paintCalendar();
-  target(events, '25:20759', () => { updateMonitorState({ selectedEvent: 0 }); go('monitor-event-more'); }, '更多操作');
-  target(events, '25:20761', () => startReplay(1), '播放事件');
   target(events, '25:20731', () => go('monitor-events-collapsed'), '收起时间轴');
   const collapsed = phone.querySelector('#monitor-events-collapsed');
   target(collapsed, '97:54931', () => go('monitor-events'), '展开时间轴');
@@ -639,6 +651,13 @@ export function mountMonitorPages() {
     const next = Math.min(available.length - 1, Math.max(0, current + (dx < 0 ? 1 : -1)));
     if (available[next] !== undefined) { updateMonitorState({ selectedAlbumPhoto: available[next] }); refreshMonitorScreen('monitor-album-item'); }
   });
+  const albumList=phone.querySelector('#monitor-album'), albumGrid=phone.querySelector('#monitor-album-grid');
+  for (const [page, selector, route] of [[albumList,'I100:69413;7900:200654','monitor-album-grid'],[albumGrid,'I100:69677;7900:200654','monitor-album']]) {
+    const group=page.querySelector(`[data-node-id="${selector}"]`), icon=group?.firstElementChild;
+    if(icon){icon.dataset.hotspot='';icon.setAttribute('role','button');icon.setAttribute('aria-label','切换相册视图');icon.tabIndex=0;icon.addEventListener('click',event=>{event.stopPropagation();go(route);});icon.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();icon.click();}});}
+  }
+  const albumHero=albumList.querySelector('[data-node-id="100:69355"]');
+  if(albumHero){const dots=document.createElement('div');dots.className='monitor-album-dots';dots.setAttribute('aria-label','共3张，当前第1张');dots.innerHTML='<i class="active"></i><i></i><i></i>';albumHero.append(dots);}
   textTarget(phone.querySelector('#monitor-album'), '管理', () => go('monitor-album-grid'));
   textTarget(phone.querySelector('#monitor-album-grid'), '管理', () => go('monitor-album-manage'));
   textTarget(phone.querySelector('#monitor-album-manage'), '取消', () => go('monitor-album-grid'));
@@ -752,7 +771,9 @@ export function mountMonitorPages() {
   };
   target(manage, 'I105:78366;404:9768', deletePhotos, '批量删除');
   target(manage, 'I105:78366;404:9767', () => {
-    if (readMonitorState().selectedPhotos.length) go('monitor-album-downloading');
+    if (!readMonitorState().selectedPhotos.length || manage.dataset.downloading) return;
+    manage.dataset.downloading='true'; showMonitorToast(manage, '正在保存照片…');
+    setTimeout(()=>{delete manage.dataset.downloading;if(location.hash!=='#monitor-album-manage')return;updateMonitorState({selectedPhotos:[]});go('monitor-album-grid');setTimeout(()=>{if(location.hash==='#monitor-album-grid')showMonitorToast(phone.querySelector('#monitor-album-grid'),'已保存');},100);},700);
   }, '批量下载');
   // Connect explicit Figma canvas links using their original tap-region nodes.
   for (const [from, id, to, label] of [
@@ -775,8 +796,6 @@ export function mountMonitorPages() {
       go(to);
     }, label);
   }
-  target(events, '23:15560', () => startReplay(0), '播放录像');
-  target(events, '25:20763', () => startReplay(1), '切换事件');
   for (const [route, fallback] of Object.entries({
     'monitor-events': 'monitor-detail', 'monitor-events-collapsed': 'monitor-detail', 'monitor-report': 'monitor-detail',
     'monitor-album': 'monitor-detail', 'monitor-album-grid': 'monitor-album',
@@ -821,6 +840,8 @@ export function refreshMonitorScreen(route) {
   const state = readMonitorState();
   if (route === 'monitor-detail') {
     page.querySelectorAll('.monitor-floating-screen, .monitor-floating-window').forEach(element => { element.hidden = !state.floatingWindow; });
+    const mini=page.querySelector('.monitor-mini-player');if(mini){mini.hidden=!state.musicStarted;mini.textContent=state.musicPlaying?'Ⅱ':'▶';mini.setAttribute('aria-label',state.musicPlaying?'暂停安抚音乐':'播放安抚音乐');}
+    const subtitle=page.querySelector('[data-node-id="95:34654"] p'), title=page.querySelector('[data-node-id="95:34655"]');const tracks=[['乖宝宝快睡觉','小小摇篮','小星星晚安','月亮船','梦中的摇篮','晚安宝贝'],['两只老虎','小兔子乖乖','小星星','拔萝卜','小鸭子','数鸭子'],['小熊的晚安','月亮的故事','小兔找星星','云朵旅行记','森林里的朋友','勇敢的小象']];if(subtitle)subtitle.textContent=state.musicPlaying?'正在播放':'上次播放';if(title)title.textContent=tracks[state.musicCategory||0]?.[state.musicTrack||0]||'乖宝宝快睡觉';
     const switchNode = page.querySelector('[data-node-id="I95:34607;622:80894;622:80887"]');
     const switchImage = switchNode?.querySelector('img');
     const enabled = state.privacy !== 'off';
@@ -952,7 +973,7 @@ export function refreshMonitorScreen(route) {
     ];
     page.querySelectorAll('[data-music-index]').forEach(element => {
       element.textContent = tracks[state.musicCategory || 0][Number(element.dataset.musicIndex)];
-      element.parentElement?.setAttribute('aria-selected', String(Number(element.dataset.musicIndex) === state.musicTrack));
+      const row=element.closest('[data-music-bound]'); if(row){row.setAttribute('aria-selected', String(Number(element.dataset.musicIndex) === state.musicTrack));row.classList.toggle('monitor-track-selected', Number(element.dataset.musicIndex) === state.musicTrack);}
     });
     for (const element of page.querySelectorAll('p')) {
       const index = categories.indexOf(element.textContent.trim());

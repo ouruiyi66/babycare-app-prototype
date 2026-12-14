@@ -1,16 +1,16 @@
 import {animateTabChange} from './tab-motion.js';
-import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v=lazy-images-1';
+import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v=feedback-followup-2';
 import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyPrototypeState,showFirstDeviceGuide,showSceneCompletionGuide} from './prototype-state.js?v=feedback-20261214-1';
 import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=lazy-images-1';
 import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=feedback-guide-switch-2';
 import {mountCatDetails,wireCatDetails} from './cat-details.js?v=cat-motion-v4-home-1';
 import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=welcome-wave-1';
 import {mountTabScreens} from './tabs.js?v=scene-copy-restore-1';
-import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=scene-guide-overlay-1';
+import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=feedback-followup-2';
 import {fitPhonePreview} from './preview-viewport.js?v=viewport-restore-1';
-import {mountMonitorPages,enterMonitorScreen} from './monitor-pages.js?v=feedback-20261214-1';
+import {mountMonitorPages,enterMonitorScreen} from './monitor-pages.js?v=feedback-followup-2';
 import {readMonitorState} from './monitor-state.js';
-import {mountOverlayDismiss,hasOverlayMotion,animateOverlayEntry} from './overlay-dismiss.js?v=mobile-opt-1';
+import {mountOverlayDismiss,hasOverlayMotion,animateOverlayEntry} from './overlay-dismiss.js?v=feedback-followup-2-mobile-opt-1';
 mountBindingScreens();
 mountTabScreens();
 mountCatDetails();
@@ -282,7 +282,7 @@ function showHints(screen){
     if(target.matches('.device-card')){
       const matrix=new DOMMatrixReadOnly(style.transform), cardScale=Math.hypot(matrix.a,matrix.b), angle=Math.atan2(matrix.b,matrix.a);
       const width=target.offsetWidth*cardScale,height=target.offsetHeight*cardScale;
-      Object.assign(marker.style,{left:`${(cx-phoneBounds.left)/scale-width/2}px`,top:`${(cy-phoneBounds.top)/scale-height/2}px`,width:`${width}px`,height:`${height}px`,transform:`rotate(${angle}rad)`});
+      Object.assign(marker.style,{left:`${(bounds.left+bounds.width/2-phoneBounds.left)/scale-width/2}px`,top:`${(bounds.top+bounds.height/2-phoneBounds.top)/scale-height/2}px`,width:`${width}px`,height:`${height}px`,transform:`rotate(${angle}rad)`});
     }
     fragments.append(marker);
   });

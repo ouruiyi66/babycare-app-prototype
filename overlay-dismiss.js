@@ -94,6 +94,7 @@ export function mountOverlayDismiss() {
     const shade = byId(page,def[0]);
     if (!shade || !(event.target === shade || shade.contains(event.target))) return;
     event.preventDefault(); event.stopImmediatePropagation();
-    closeMotion(page, shade, byId(page,def[1]), def[3], () => { location.hash = def[2]; });
+    const destination = page.id === 'scene-action-sheet' && priorRoute && priorRoute !== page.id ? priorRoute : def[2];
+    closeMotion(page, shade, byId(page,def[1]), def[3], () => { location.hash = destination; });
   }, true);
 }

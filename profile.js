@@ -40,7 +40,7 @@ export function mountProfile(){
 export function enterProfile(route){if(!route.startsWith('profile-')||route==='profile-empty')return;const page=document.getElementById(route);if(!page)return;page.querySelector('.profile-scroll')?.scrollTo(0,0);}
 
 export function transitionProfileScreens(from,to,swap){
- if(from==='profile-63209'&&to==='profile-63229'){swap();return true;}
+ if((from==='profile-63209'&&to==='profile-63229')||(from==='profile-63249'&&to==='profile-63261')||(['profile-63331','profile-63344'].includes(from)&&['profile-63331','profile-63344'].includes(to))){swap();return true;}
  if(from===to||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
  const source=profileSpecs.find(s=>routeFor(s.id)===from),target=profileSpecs.find(s=>routeFor(s.id)===to);if(!source||!target)return false;
  const action=source.links.flatMap(l=>l.reactions).flatMap(r=>r.actions||[r.action]).find(a=>routeFor(a?.destinationId)===to&&a?.transition);if(!action)return false;

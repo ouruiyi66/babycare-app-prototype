@@ -107,3 +107,20 @@
 #monitor-guide-2 [data-node-id="97:52709"] { pointer-events: none; }
 #monitor-guide-4 [data-node-id="91:28926"],
 #monitor-guide-4 [data-node-id="91:28929"] { pointer-events: none; }
+/* The exported next icon is mirrored relative to its intended direction. */
+#monitor-event-playing [id="node-23_13451"] img,
+#monitor-event-ended [id="node-23_13451"] img,
+#monitor-event-next [id="node-23_13451"] img { transform: scaleX(-1); }
+#monitor-sleep-confirm [data-name="内容"], #monitor-record-confirm [data-name="内容"] { white-space: normal; text-align: center; padding: 0 12px; }
+#monitor-sleep-confirm [data-name="内容"] p, #monitor-record-confirm [data-name="内容"] p { white-space: normal; overflow-wrap: anywhere; }
+.monitor-fixed-indicator { position: absolute !important; left: 0; bottom: 0; top: auto !important; z-index: 35; pointer-events: none; }
+#monitor-report .monitor-scroll { padding-bottom: 44px; }
+.monitor-capture-thumb { position: absolute; z-index: 100; object-fit: cover; border-radius: 12px; transform-origin: top left; pointer-events: none; box-shadow: 0 4px 16px #0003; }
+.monitor-mini-player { position: absolute; right: 13px; bottom: 13px; width: 30px; height: 30px; border-radius: 50%; background: #f5f5f5; color: #333; z-index: 2; font-size: 14px; }
+.monitor-track-selected { color: #e10042; }
+.monitor-track-selected p { color: #e10042 !important; }
+.monitor-album-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 4px; pointer-events: none; }
+.monitor-album-dots i { width: 5px; height: 5px; border-radius: 50%; background: #ffffff80; }
+.monitor-album-dots i.active { background: #fff; }
+/* The original Figma return rectangle is only a visual marker. */
+#scene-action-sheet [data-node-id="94:28861"] { pointer-events: none; }
