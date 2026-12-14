@@ -124,3 +124,5 @@
 .monitor-album-dots i.active { background: #fff; }
 /* The original Figma return rectangle is only a visual marker. */
 #scene-action-sheet [data-node-id="94:28861"] { pointer-events: none; }
+/* The report content extends past its exported frame; reserve room for its last line. */
+#monitor-report .monitor-scroll::after { content: ''; position: absolute; top: 1769px; width: 1px; height: 56px; pointer-events: none; }

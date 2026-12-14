@@ -268,16 +268,13 @@ function showHints(screen){
   const scale=phoneBounds.width/375;
   const fragments=document.createDocumentFragment();
   screen.querySelectorAll(hotspotSelector).forEach(target=>{
-    if((screen.id === 'monitor-album' && target.getAttribute('data-node-id') === 'I100:69413;7900:200655') || (screen.id === 'monitor-album-grid' && target.getAttribute('data-node-id') === 'I100:69677;7900:200655'))return;
-    const parentTarget=target.parentElement.closest(hotspotSelector);
-    if(parentTarget&&screen.contains(parentTarget))return;
     if(target.closest('[hidden],[inert],[aria-disabled="true"]'))return;
     const style=getComputedStyle(target),bounds=target.getBoundingClientRect();
     if(style.display==='none'||style.visibility==='hidden'||bounds.width===0||bounds.height===0)return;
     if(bounds.right<=screenBounds.left||bounds.left>=screenBounds.right||bounds.bottom<=screenBounds.top||bounds.top>=screenBounds.bottom)return;
     const cx=(Math.max(bounds.left,screenBounds.left)+Math.min(bounds.right,screenBounds.right))/2,cy=(Math.max(bounds.top,screenBounds.top)+Math.min(bounds.bottom,screenBounds.bottom))/2;
     const topmost=document.elementFromPoint(cx,cy);if(!topmost||!(target===topmost||target.contains(topmost)))return;
-    const marker=document.createElement('span');marker.className='hotspot-marker';
+    const marker=document.createElement('span');marker.className='hotspot-marker';marker.dataset.hintFor=target.getAttribute('aria-label')||target.dataset.nodeId||target.textContent.trim().slice(0,30);
     Object.assign(marker.style,{left:`${(bounds.left-phoneBounds.left)/scale}px`,top:`${(bounds.top-phoneBounds.top)/scale}px`,width:`${bounds.width/scale}px`,height:`${bounds.height/scale}px`,borderRadius:style.borderRadius,clipPath:style.clipPath});
     if(target.matches('.device-card')){
       const matrix=new DOMMatrixReadOnly(style.transform), cardScale=Math.hypot(matrix.a,matrix.b), angle=Math.atan2(matrix.b,matrix.a);
