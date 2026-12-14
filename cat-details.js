@@ -14,7 +14,7 @@ const node=(parent,id)=>parent.querySelector(`[data-node-id="${id}"]`);
 const petMotionDurations=[9916];
 let petMotionSerial=0,pendingPetResponse=false;
 const petMotionLoading=new Map(),petMotionStates=new Map();
-const petMotionURL=()=> 'assets/cat-pet-motion-continuous.webp';
+const petMotionURL=()=> 'assets/cat-pet-motion-hq-v1.webp';
 function preparePetMotion(index=0){
  if(!petMotionLoading.has(index)){const task=new Promise((resolve,reject)=>{const image=new Image();image.fetchPriority='low';image.onload=()=>resolve();image.onerror=()=>reject();image.src=petMotionURL(index);}).catch(()=>{petMotionLoading.delete(index);throw new Error('pet motion unavailable');});petMotionLoading.set(index,task);}
  return petMotionLoading.get(index);
