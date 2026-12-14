@@ -1,3 +1,4 @@
+import {withIcons} from './embedded-art.js';
 const BOUND='prototype-cat-bound',EXPERIENCED='scene-channel-complete';
 const SCENE_STAGE='babycare-test:scene-guide-stage',SCENE_GUIDE_PENDING='babycare-test:scene-completion-guide-pending';
 export function sceneGuideStage(){const stored=localStorage.getItem(SCENE_STAGE);if(stored==='2'||sessionStorage.getItem(EXPERIENCED)==='1')return 2;return stored==='1'?1:0;}
@@ -30,14 +31,14 @@ export function showFirstDeviceGuide(route){
  if(route!=='home'||overallState()!==0||sessionStorage.getItem('babycare-test:home-guide-pending')!=='1'||sessionStorage.getItem('babycare-test:home-guide-seen')==='1')return;
  const phone=document.querySelector('#phone');if(!phone||phone.querySelector('.first-device-guide'))return;
  const guide=document.createElement('div');guide.className='first-device-guide';guide.setAttribute('role','dialog');guide.setAttribute('aria-modal','true');guide.setAttribute('aria-label','连接第一台设备');
- guide.innerHTML='<div class="first-device-guide-content"><p><span class="first-device-guide-highlight">连接第一台设备</span><br>开启设备控制与智能场景体验</p><img class="first-device-guide-underline" src="assets/home-guide-underline.svg" alt=""><button type="button">我知道了</button></div>';
+ guide.innerHTML=withIcons('<div class="first-device-guide-content"><p><span class="first-device-guide-highlight">连接第一台设备</span><br>开启设备控制与智能场景体验</p><img class="first-device-guide-underline" src="assets/home-guide-underline.svg" alt=""><button type="button">我知道了</button></div>');
  phone.append(guide);const button=guide.querySelector('button');button.addEventListener('click',()=>{sessionStorage.setItem('babycare-test:home-guide-seen','1');sessionStorage.removeItem('babycare-test:home-guide-pending');guide.remove();});
 }
 export function showSceneCompletionGuide(route){
  if(!route||route.endsWith('-toast')||sessionStorage.getItem(SCENE_GUIDE_PENDING)!=='1')return;
  const phone=document.querySelector('#phone');if(!phone||phone.querySelector('.first-device-guide'))return;
  const guide=document.createElement('div');guide.className='first-device-guide';guide.setAttribute('role','dialog');guide.setAttribute('aria-modal','true');guide.setAttribute('aria-label','探索更多功能');
- guide.innerHTML='<div class="first-device-guide-content"><p>试着和AI助手聊一聊，<br>或前往「我的」看看吧</p><img class="first-device-guide-underline" src="assets/home-guide-underline.svg" alt=""><button type="button">我知道了</button></div>';
+ guide.innerHTML=withIcons('<div class="first-device-guide-content"><p>试着和AI助手聊一聊，<br>或前往「我的」看看吧</p><img class="first-device-guide-underline" src="assets/home-guide-underline.svg" alt=""><button type="button">我知道了</button></div>');
  phone.append(guide);guide.querySelector('button').addEventListener('click',()=>{sessionStorage.removeItem(SCENE_GUIDE_PENDING);guide.remove();});
 }
 export function mountPrototypeState(){

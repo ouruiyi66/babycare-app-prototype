@@ -1,3 +1,4 @@
+import {artwork,withIcons} from './embedded-art.js';
 import templates from './detail-templates.js?v=mobile-opt-1';
 const names={ 'cat-entry':'AI玩具猫详情首次进入','cat-detail':'AI玩具猫详情','cat-end':'AI玩具猫详情已回应','cat-upgrade':'成长升级弹窗','cat-diary':'心情日记今日','cat-pet':'摸一摸回应','cat-calendar':'心情日记日期选择','cat-history':'心情日记历史记录','cat-growth':'Ta的成长档案','cat-personality':'性格变化总览','cat-share':'分享成长档案'};
 const specs={
@@ -69,15 +70,15 @@ function applyCatArt(content){
  ];
  for(const [ids,x,y,label,icon] of bubbles)for(const id of ids){const el=node(content,id);if(!el)continue;
   Object.assign(el.style,{left:`${x}px`,top:`${y}px`,width:'68px',height:'90px',filter:'drop-shadow(0 4px 12px #d9d2c24d)'});
-  const bg=document.createElement('img');bg.src='assets/cat-bubble-0.svg';bg.alt='';Object.assign(bg.style,{position:'absolute',inset:'0',width:'68px',height:'90px',pointerEvents:'none'});
+  const bg=document.createElement('img');bg.src=artwork('assets/cat-bubble-0.svg');bg.alt='';Object.assign(bg.style,{position:'absolute',inset:'0',width:'68px',height:'90px',pointerEvents:'none'});
   const body=document.createElement('div');Object.assign(body.style,{position:'absolute',left:'16px',top:'22px',width:'36px',display:'flex',flexDirection:'column',alignItems:'center',gap:'8px'});
-  if(icon!==null){const graphic=document.createElement('img');graphic.src=`assets/cat-bubble-${icon}.svg`;graphic.alt='';Object.assign(graphic.style,{width:'28px',height:'28px'});body.append(graphic);}
+  if(icon!==null){const graphic=document.createElement('img');graphic.src=artwork(`assets/cat-bubble-${icon}.svg`);graphic.alt='';Object.assign(graphic.style,{width:'28px',height:'28px'});body.append(graphic);}
   else Object.assign(body.style,{height:'54px',justifyContent:'center'});
   const text=document.createElement('span');text.textContent=label;Object.assign(text.style,{color:'#666',font:icon===null?'500 18px/1.4 "PingFang SC",sans-serif':'400 12px/18px "PingFang SC",sans-serif',textAlign:'center',whiteSpace:'nowrap'});body.append(text);el.replaceChildren(bg,body);
  }
 }
 function base(id,height){
- const content=document.createElement('div');content.className='detail-content';content.style.height=`${height}px`;content.innerHTML=templates[id].replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');normalize(content);applyCatArt(content);return content;
+ const content=document.createElement('div');content.className='detail-content';content.style.height=`${height}px`;content.innerHTML=withIcons(templates[id]).replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');normalize(content);applyCatArt(content);return content;
 }
 function section(route,source){const page=document.createElement('section');page.id=route;page.className='screen detail-page';page.hidden=true;page.setAttribute('aria-label',names[route]);page.dataset.nodeId=source;return page;}
 const indicator=()=>{const el=document.createElement('div');el.className='home-indicator detail-home-indicator';return el;};
@@ -120,7 +121,7 @@ function modal(route,source,underlay,overlay,rect){
  const dim=document.createElement('div');dim.className='detail-modal-dim';page.append(dim);
  const panel=document.createElement('div');panel.className='detail-modal-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',names[route]);
  if(rect)Object.assign(panel.style,{left:`${rect[0]}px`,top:`${rect[1]}px`,width:`${rect[2]}px`,height:`${rect[3]}px`});
- panel.innerHTML=templates[overlay].replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');normalize(panel);applyCatArt(panel);page.append(panel,indicator());return page;
+ panel.innerHTML=withIcons(templates[overlay]).replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');normalize(panel);applyCatArt(panel);page.append(panel,indicator());return page;
 }
 export function mountCatDetails(){
  const fragment=document.createDocumentFragment();

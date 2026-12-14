@@ -1,6 +1,7 @@
+import {artwork} from './embedded-art.js';
 import {typePreset} from './typing-effect.js';
 const A='assets/';
-const img=(file,cls='',alt='')=>`<img loading="lazy" decoding="async" class="${cls}" src="${A}${file}" alt="${alt}">`;
+const img=(file,cls='',alt='')=>`<img loading="lazy" decoding="async" class="${cls}" src="${artwork(A+file)}" alt="${alt}">`;
 const indicator='<div class="home-indicator"></div>';
 const back=(route)=>`<button class="flow-back" data-route="${route}" aria-label="返回上一步">${img('dfd2c.svg')}</button>`;
 const title=(text,sub='')=>`<header class="flow-title"><h1>${text}</h1>${sub?`<p>${sub}</p>`:''}</header>`;

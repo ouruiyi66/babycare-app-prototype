@@ -33,7 +33,14 @@ function bundle(name,core=false){
   external:core?Object.keys(chunks).map(n=>'./'+n+'.js'):[]});
  let code=optimize(result.outputFiles[0].text);
  for(const [n,url] of Object.entries(chunks))code=code.replaceAll('import("./'+n+'.js")','import("./'+url+'")');
- return code;
+ // SVGs are text. Keep a single compressed copy per module rather than
+ // repeating it in each Figma template or making dozens of small HTTP requests.
+ const names=new Set([...code.matchAll(/assets\/[\w./-]+\.svg\b/g)].map(m=>m[0]));
+ if(core)for(const m of code.matchAll(/["'`]([\w.-]+\.svg)["'`]/g))names.add('assets/'+m[1]);
+ if(name==='cat-details')for(let i=0;i<=5;i++)names.add('assets/cat-bubble-'+i+'.svg');
+ const icons={};
+ for(const n of names)if(!n.startsWith('assets/fast/')&&fs.existsSync(file(n))&&fs.statSync(file(n)).size<=9500)icons[n]=read(file(n));
+ return 'const __MOBILE_ICONS__='+JSON.stringify(icons)+';\n'+code;
 }
 for(const name of ['monitor-pages','seat-details','cat-details','assistant','profile','channel']){
  const js=bundle(name);
@@ -48,8 +55,10 @@ for(const [name,data] of Object.entries(previews)){
  const src=map[name]||name;
  style+='\nimg[src="'+src+'"]:not(.art-ready){background-image:url('+data+');background-size:100% 100%;background-repeat:no-repeat;background-position:center}';
 }
+style=style.replace(/url\(['"]?(assets\/[\w./-]+\.svg)['"]?\)/g,(m,n)=>fs.existsSync(file(n))&&fs.statSync(file(n)).size<22000?'url('+inline(n)+')':m);
 let main=optimize(read('tools/main.html'));
-main=main.replace(/src="(assets\/[\w.-]+\.(?:svg|png))"/g,(m,n)=>fs.statSync(file(n)).size<9000?'src="'+inline(n)+'"':m);
+main=main.replace(/src="(assets\/[\w.-]+\.(?:svg|png))"/g,(m,n)=>fs.statSync(file(n)).size<20000?'src="'+inline(n)+'"':m);
+main=main.replaceAll('assets/22c16.svg?v=2',inline('assets/22c16.svg')).replaceAll(map['assets/3c783.png'],inline(map['assets/3c783.png']));
 main=boot(main,style,bundle('app',true)+'\n'+read('preview-shortcuts.js')+worker.replace('SW_PATH','./sw.js'));
 write('index.html',main);
 const version=hash(main);

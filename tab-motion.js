@@ -1,3 +1,4 @@
+import {artwork} from './embedded-art.js';
 // Connect the tab bars that belong to separate prototype screens.
 const tabRoutes={home:0,dashboard:0,'scenes-empty':1,scenes:1,'profile-empty':3,profile:3};
 const normal=['51dd4.svg','64626.svg','7c0b0.svg','bf386.svg'];
@@ -18,9 +19,9 @@ export function animateTabChange(from,to){
  links.forEach((link,i)=>{
   link.style.position='relative';link.style.zIndex='1';
   const img=link.querySelector('img');if(!img)return;
-  img.src='assets/'+(i===newIndex?selected[i]:normal[i]);
+  img.src=artwork('assets/'+(i===newIndex?selected[i]:normal[i]));
   if(i!==oldIndex&&i!==newIndex)return;
-  const overlay=img.cloneNode();overlay.className='tab-motion-icon';overlay.src='assets/'+(i===oldIndex?selected[i]:normal[i]);
+  const overlay=img.cloneNode();overlay.className='tab-motion-icon';overlay.src=artwork('assets/'+(i===oldIndex?selected[i]:normal[i]));
   Object.assign(overlay.style,{position:'absolute',pointerEvents:'none'});link.append(overlay);
   overlay.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease',fill:'forwards'}).finished.then(()=>overlay.remove()).catch(()=>{});
  });

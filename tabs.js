@@ -1,4 +1,5 @@
-const im=(file,cls='',alt='')=>`<img loading="lazy" decoding="async" src="assets/${file}" class="${cls}" alt="${alt}">`;
+import {artwork} from './embedded-art.js';
+const im=(file,cls='',alt='')=>`<img loading="lazy" decoding="async" src="${artwork('assets/'+file)}" class="${cls}" alt="${alt}">`;
 function nav(active){return `<footer class="bottom"><nav aria-label="主导航">${[['dashboard','首页','51dd4.svg'],['scenes','智能场景',active==='scenes'?'346af.svg':'64626.svg'],['ai','AI 频道','7c0b0.svg'],['profile','个人中心',active==='profile'?'29c87.svg':'bf386.svg']].map(([route,label,icon])=>`<a href="#${route}" aria-label="${label}" ${active===route?'class="selected" aria-current="page"':''}>${im(icon)}</a>`).join('')}</nav><div class="home-indicator"></div></footer>`;}
 const tinyProducts=`<div class="scene-mini-products"><div class="scene-mini-camera">${im('115c6.svg')}<div>${im('0cbeb.png')}</div>${im('9a9c7.svg','mini-camera-mark')}</div><div class="scene-mini-dog">${im('115c6.svg')}${im('dcd52.png','mini-dog')}</div><div class="scene-mini-cat">${im('443d4.svg')}<div>${im('3fb59.webp')}</div></div></div>`;
 const deviceStrip=`<div class="scene-device-strip"><div class="scene-strip-first"><div class="scene-mini-camera">${im('115c6.svg')}<div>${im('0cbeb.png')}</div>${im('9a9c7.svg','mini-camera-mark')}</div>${im('5e39e.svg','strip-dots')}${im('53293.svg','strip-arrow')}</div><div class="scene-mini-dog">${im('115c6.svg')}${im('dcd52.png','mini-dog')}</div><div class="strip-warmer">${im('115c6.svg')}${im('f8ed2.png','warmer-photo')}</div><div class="strip-seat-group"><div class="strip-seat">${im('115c6.svg')}<div>${im('34e02.png')}</div>${im('bb765.svg','seat-mini-mark')}</div>${im('5e39e.svg','strip-dots')}</div></div>`;
@@ -27,10 +28,10 @@ export function mountTabScreens(){
  homeNav.querySelector('a[href="#dashboard"]').href='#home';
  homeNav.querySelector('a[href="#scenes"]').href='#scenes-empty';
  homeNav.querySelector('a[href="#profile"]').href='#profile-empty';
- homeNav.querySelector('a[aria-current] img').src='assets/5826d.svg';
+ homeNav.querySelector('a[aria-current] img').src=artwork('assets/5826d.svg');
  document.querySelector('#dashboard .bottom').outerHTML=nav('dashboard');
  // Dashboard's selected home icon uses its original light-on-dark source.
- document.querySelector('#dashboard .bottom a[aria-current] img').src='assets/5826d.svg';
+ document.querySelector('#dashboard .bottom a[aria-current] img').src=artwork('assets/5826d.svg');
  document.querySelectorAll('#scenes,#scenes-empty').forEach(mountSceneCarousel);
  document.querySelector('.preview-controls nav').insertAdjacentHTML('beforeend','<a href="#scenes">智能场景 · 空状态</a><a href="#profile">个人中心</a>');
 }

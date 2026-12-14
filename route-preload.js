@@ -1,3 +1,4 @@
+import {artwork} from './embedded-art.js';
 // Only warm the next likely interaction. Do not enqueue the rest of the catalogue.
 const nextImages = {
   home: ['0cd6e.lossless.webp','3cc85.svg'],
@@ -22,7 +23,7 @@ export function anticipate(route) {
   if(navigator.connection?.saveData)queue.splice(1);
   function pump(){
     if(ticket!==generation||!queue.length||document.hidden)return;
-    const url='assets/'+queue.shift();
+    const url=artwork('assets/'+queue.shift());
     if(retained.has(url)){pump();return;}
     const img=new Image();
     img.decoding='async';img.fetchPriority='low';

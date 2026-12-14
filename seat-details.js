@@ -1,3 +1,4 @@
+import {artwork} from './embedded-art.js';
 import rawGeometry from './seat-raw-geometry.js?v=seat6';
 import {seatFrames,seatAssets} from './seat-source.js?v=seat1';
 const routeMap={'52:23858':'seat-detail','52:23368':'seat-vent','52:23394':'seat-vent-on','52:23485':'seat-heat','52:23512':'seat-heat-on','52:23666':'seat-rotate','52:23714':'seat-rotate-set','52:23762':'seat-tilt','52:23793':'seat-tilting','52:23824':'seat-tilt-set','52:23551':'seat-climate','52:23567':'seat-balance','52:23583':'seat-welcome','52:23637':'seat-welcome-prompt','52:23610':'seat-welcome-set','52:24212':'seat-position','52:24243':'seat-position-selected','52:24274':'seat-marking','52:24297':'seat-marked','52:23979':'seat-buckle-alert','52:24091':'seat-leg-alert','1:5742':'dashboard'};
@@ -83,7 +84,7 @@ function scene(frame,{overlay=false}={}){
   const b=r.visual&&a?.render&&!a.empty?a.render:r.b;
   if(r.id==='52:23951'){el.style.borderRadius='24px';el.style.overflow='hidden';}
   Object.assign(el.style,{left:`${b.x-pr.b.x}px`,top:`${b.y-pr.b.y}px`,width:`${Math.max(b.width,1)}px`,height:`${Math.max(b.height,1)}px`});
-  if(r.visual){const rawKey=a?.key==='1773044060'?'52:23963':['1215750995','1032537727'].includes(a?.key)?'52:23490':a?.key==='917978676'?'52:23802':a?.key==='-589682046'?'52:23834':a?.key==='1260735845'?'52:23839':null;if(rawKey){rawProduct(el,rawKey);}else if(a&&!a.empty){const im=document.createElement('img');im.loading='lazy';im.decoding='async';im.src=a.file;im.alt='';im.draggable=false;if(['52:23911','52:23929'].includes(r.id))Object.assign(im.style,{inset:'6px',width:'32px',height:'32px'});el.append(im);}}
+  if(r.visual){const rawKey=a?.key==='1773044060'?'52:23963':['1215750995','1032537727'].includes(a?.key)?'52:23490':a?.key==='917978676'?'52:23802':a?.key==='-589682046'?'52:23834':a?.key==='1260735845'?'52:23839':null;if(rawKey){rawProduct(el,rawKey);}else if(a&&!a.empty){const im=document.createElement('img');im.loading='lazy';im.decoding='async';im.src=artwork(a.file);im.alt='';im.draggable=false;if(['52:23911','52:23929'].includes(r.id))Object.assign(im.style,{inset:'6px',width:'32px',height:'32px'});el.append(im);}}
   else if(r.type==='TEXT'){
    typeStyle(el,r);el.style.textAlign=(r.textAlignHorizontal||'LEFT').toLowerCase();el.style.whiteSpace='pre-wrap';
    if(r.segments){for(const segment of r.segments){const span=document.createElement('span');typeStyle(span,segment);span.textContent=segment.characters;el.append(span);}}else el.textContent=r.text;
