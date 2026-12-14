@@ -155,3 +155,9 @@
 #monitor-event-filter [data-name="选项"] [data-name="icon_16px/select"] img { visibility: hidden; }
 #monitor-event-filter [data-name="选项"][data-checked="true"] [data-name="icon_16px/select"] { background: #303030; border-color: #303030; }
 #monitor-event-filter [data-name="选项"][data-checked="true"] [data-name="icon_16px/select"]::after { content: ''; position: absolute; left: 4px; top: 2px; width: 5px; height: 8px; border: solid white; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+
+/* Give the entire directional pad a forgiving touch margin. */
+#monitor-control [data-node-id="I97:43219;7805:138553"] { overflow: visible; touch-action: none; }
+#monitor-control [data-node-id="I97:43219;7805:138553"]::before { content: ''; position: absolute; inset: -20px; }
+.monitor-capture-thumb { overflow: hidden; }
+.monitor-capture-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

@@ -151,7 +151,10 @@ export function mountMonitorPages(){
     const page=phone.querySelector('#monitor-detail'), visual=page.querySelector('[data-node-id="I95:34603;6372:251318"] img');
     if(!visual || matchMedia('(prefers-reduced-motion: reduce)').matches){showMonitorToast(page,'截图已保存');return;}
     const from=visual.getBoundingClientRect(), host=phone.getBoundingClientRect(), scale=host.width/375;
-    const thumb=visual.cloneNode();thumb.className='monitor-capture-thumb';Object.assign(thumb.style,{left:`${(from.left-host.left)/scale}px`,top:`${(from.top-host.top)/scale}px`,width:`${from.width/scale}px`,height:`${from.height/scale}px`});phone.append(thumb);
+    const thumb=document.createElement('div');thumb.className='monitor-capture-thumb';Object.assign(thumb.style,{left:`${(from.left-host.left)/scale}px`,top:`${(from.top-host.top)/scale}px`,width:`${from.width/scale}px`,height:`${from.height/scale}px`});
+    const picture=visual.cloneNode();picture.className='monitor-capture-picture';thumb.append(picture);
+    if (readMonitorState().privacy === 'blur') page.querySelectorAll('[data-node-id="95:34603"] > .monitor-privacy-layer').forEach(layer=>{const copy=layer.cloneNode(true);copy.hidden=false;thumb.append(copy);});
+    phone.append(thumb);
     const animation=thumb.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${(16-(from.left-host.left)/scale)}px,${(96-(from.top-host.top)/scale)}px) scale(.24)`,opacity:.9}],{duration:480,easing:'cubic-bezier(.25,.7,.25,1)',fill:'forwards'});
     animation.finished.then(()=>{showMonitorToast(page,'截图已保存');setTimeout(()=>thumb.remove(),450);}).catch(()=>thumb.remove());
   };
@@ -267,6 +270,20 @@ export function mountMonitorPages(){
     if (blur && cutout) blur.after(cutout);
     const badge = privacyVideo.querySelector('[data-node-id="I97:44028;95:34603;6400:256342"]');
     if (badge) { const copy = badge.cloneNode(true); copy.classList.add('monitor-privacy-layer'); video.append(copy); }
+  }
+  // Secondary views use their own copy of the camera frame, so carry the
+  // same privacy artwork into each one without replacing its controls.
+  if (video) {
+    const layers = [...video.querySelectorAll(':scope > .monitor-privacy-layer')];
+    for (const route of ['monitor-control', 'monitor-record-confirm', 'monitor-recording', 'monitor-record-saved', 'monitor-capture']) {
+      const page = phone.querySelector(`#${route}`);
+      page?.querySelectorAll('[data-node-id$="95:34603"]').forEach(frame => {
+        const first = frame.firstElementChild;
+        if (!first) return;
+        let after = first;
+        layers.forEach(layer => { const copy = layer.cloneNode(true); after.after(copy); after = copy; });
+      });
+    }
   }
   target(detail, '95:34608', () => {
     const state = readMonitorState();
@@ -885,6 +902,7 @@ export function refreshMonitorScreen(route) {
   const page = document.getElementById(route);
   if (!page) return;
   const state = readMonitorState();
+  page.querySelectorAll('.monitor-privacy-layer').forEach(layer => { layer.hidden = state.privacy !== 'blur'; });
   if (route === 'monitor-detail') {
     page.querySelectorAll('.monitor-floating-screen, .monitor-floating-window').forEach(element => { element.hidden = !state.floatingWindow; });
     const mini=page.querySelector('.monitor-mini-player');if(mini){mini.hidden=!state.musicStarted;mini.textContent=state.musicPlaying?'Ⅱ':'▶';mini.setAttribute('aria-label',state.musicPlaying?'暂停安抚音乐':'播放安抚音乐');}
@@ -896,7 +914,6 @@ export function refreshMonitorScreen(route) {
     if (switchNode) switchNode.setAttribute('aria-pressed', String(enabled));
     const region = page.querySelector('[data-node-id="1:6734"]');
     if (region) region.style.pointerEvents = enabled ? 'none' : '';
-    page.querySelectorAll('.monitor-privacy-layer').forEach(layer => { layer.hidden = state.privacy !== 'blur'; });
   }
   if (route === 'monitor-privacy-select') {
     const remember = page.querySelector('[data-node-id="I1:6989;499:19216"]');
