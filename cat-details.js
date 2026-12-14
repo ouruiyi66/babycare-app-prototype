@@ -19,10 +19,12 @@ function preparePetMotion(index=0){
  if(!petMotionLoading.has(index)){const task=new Promise((resolve,reject)=>{const image=new Image();image.fetchPriority='low';image.onload=()=>resolve();image.onerror=()=>reject();image.src=petMotionURL(index);}).catch(()=>{petMotionLoading.delete(index);throw new Error('pet motion unavailable');});petMotionLoading.set(index,task);}
  return petMotionLoading.get(index);
 }
-function stopPetMotion(page){const state=petMotionStates.get(page);if(!state)return;clearTimeout(state.timer);clearTimeout(state.noticeTimer);state.notice?.remove();state.nextImage?.remove();state.image?.remove();if(state.original)state.original.style.visibility=state.visibility;petMotionStates.delete(page);}
+function stopPetMotion(page){const state=petMotionStates.get(page);if(!state)return;clearTimeout(state.timer);clearTimeout(state.noticeTimer);clearTimeout(state.bubbleTimer);state.bubbles?.forEach(el=>el.classList.remove('cat-bubble-faded'));state.notice?.remove();state.nextImage?.remove();state.image?.remove();if(state.original)state.original.style.visibility=state.visibility;petMotionStates.delete(page);}
 function playPetMotion(page){
  if(!page)return;stopPetMotion(page);const cat=node(page,page.id==='cat-entry'?'32:2384':'32:2247'),original=cat?.querySelector('img');if(!cat||!original)return;
- const state={original,visibility:original.style.visibility,image:null,nextImage:null,timer:null,notice:null,noticeTimer:null};petMotionStates.set(page,state);
+ const bubbleIds=page.id==='cat-entry'?['32:2392','32:2394','32:2395','32:2396','32:2397']:['32:2255','32:2257','32:2258','32:2259','32:2260'];
+ const bubbles=bubbleIds.map(id=>node(page,id)).filter(Boolean);bubbles.forEach(el=>{el.classList.add('cat-bubble-transition','cat-bubble-faded');});
+ const state={original,visibility:original.style.visibility,image:null,nextImage:null,timer:null,bubbleTimer:null,bubbles,notice:null,noticeTimer:null};petMotionStates.set(page,state);
  const isCurrent=()=>petMotionStates.get(page)===state&&!page.hidden&&location.hash==='#'+page.id;
  const clearNotice=()=>{clearTimeout(state.noticeTimer);state.notice?.remove();state.notice=null;};
  const showNoticeLater=()=>{clearNotice();state.noticeTimer=setTimeout(()=>{if(!isCurrent())return;const notice=document.createElement('span');state.notice=notice;notice.textContent='小猫正在准备动作…';notice.setAttribute('role','status');Object.assign(notice.style,{position:'absolute',left:'50%',bottom:'8px',transform:'translateX(-50%)',padding:'7px 12px',borderRadius:'16px',background:'rgba(45,45,45,.78)',color:'#fff',font:'12px/18px "PingFang SC",sans-serif',whiteSpace:'nowrap',pointerEvents:'none',zIndex:'3'});cat.append(notice);},500);};
@@ -33,7 +35,7 @@ function playPetMotion(page){
    if(!isCurrent())return;
    const image=document.createElement('img');state.nextImage=image;image.alt='';image.draggable=false;image.className='cat-pet-motion';
    Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',visibility:'hidden',transform:'translate(7%,-6%) scale(.96)',transformOrigin:'50% 100%'});
-   image.onload=()=>{if(!isCurrent()){image.remove();return;}clearNotice();original.style.visibility='hidden';state.image?.remove();image.style.visibility='visible';state.image=image;state.nextImage=null;if(index===0)prefetchNext(1);state.timer=setTimeout(()=>{if(index+1<petMotionDurations.length)showPart(index+1);else stopPetMotion(page);},petMotionDurations[index]);};
+   image.onload=()=>{if(!isCurrent()){image.remove();return;}clearNotice();original.style.visibility='hidden';state.image?.remove();image.style.visibility='visible';state.image=image;state.nextImage=null;if(index===0){prefetchNext(1);state.bubbleTimer=setTimeout(()=>{if(isCurrent())bubbles.forEach(el=>el.classList.remove('cat-bubble-faded'));},Math.max(0,petMotionDurations.reduce((a,b)=>a+b,0)-900));}state.timer=setTimeout(()=>{if(index+1<petMotionDurations.length)showPart(index+1);else stopPetMotion(page);},petMotionDurations[index]);};
    image.onerror=()=>stopPetMotion(page);cat.append(image);image.src=petMotionURL(index)+'#play-'+(++petMotionSerial);
   }).catch(()=>{if(petMotionStates.get(page)===state)stopPetMotion(page);});
  };
@@ -96,7 +98,7 @@ function page(route){
   } else { action(node(page,'32:2265'),'cat-growth','查看成长阶段'); action(node(page,'32:2297'),'cat-growth','查看成长档案'); }
   const diaryHit=document.createElement('button');diaryHit.type='button';diaryHit.className='detail-diary-hit';diaryHit.dataset.sourceNodeId='32:2225';content.append(diaryHit);action(diaryHit,route==='cat-end'?'cat-pet':'cat-diary','查看Ta的心情日记');
   if(route!=='cat-end'){const pet=document.createElement('button');pet.type='button';pet.className='detail-pet-hit';content.append(pet);action(pet,'cat-end','摸一摸Ta');}
-  const head=node(content,route==='cat-entry'?'32:2393':'32:2256');if(head){head.dataset.hotspot='';head.setAttribute('role','button');head.tabIndex=0;head.setAttribute('aria-label','摸摸头');let restoreTimer;const play=()=>{const ids=route==='cat-entry'?['32:2392','32:2394','32:2395','32:2396','32:2397']:['32:2255','32:2257','32:2258','32:2259','32:2260'];const others=ids.map(id=>node(content,id)).filter(Boolean);clearTimeout(restoreTimer);others.forEach(el=>{el.style.opacity='0';el.style.pointerEvents='none';});playPetMotion(page);restoreTimer=setTimeout(()=>others.forEach(el=>{el.style.opacity='';el.style.pointerEvents='';}),1000);};head.addEventListener('click',play);head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});}
+  const head=node(content,route==='cat-entry'?'32:2393':'32:2256');if(head){head.dataset.hotspot='';head.setAttribute('role','button');head.tabIndex=0;head.setAttribute('aria-label','摸摸头');const play=()=>playPetMotion(page);head.addEventListener('click',play);head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});}
   if(route==='cat-end'){
    page.dataset.nodeId='46:8640';node(page,'32:2124').style.height='1142px';
    node(page,'32:2241').remove();

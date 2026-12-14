@@ -22,3 +22,5 @@
 #cat-calendar[data-selected-day="5"] [data-node-id="I32:2853;3759:36606"]{background:transparent!important}#cat-calendar[data-selected-day="5"] [data-node-id="I32:2853;3759:36563"]{color:#111!important}#cat-calendar[data-selected-day="5"] [data-node-id="32:2854"]{background:#7292c2;border-radius:1000px;color:white!important;width:32px!important;padding:4px}#cat-calendar[data-selected-day="5"] [data-node-id="I32:2854;3759:36529"]{color:white!important}
 
 #cat-calendar [data-node-id="32:2853"]{background:transparent!important}
+
+.cat-bubble-transition{transition:opacity 360ms ease}.cat-bubble-transition.cat-bubble-faded{opacity:0!important;pointer-events:none!important}@media (prefers-reduced-motion:reduce){.cat-bubble-transition{transition:none}}
