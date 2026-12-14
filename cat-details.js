@@ -10,6 +10,25 @@ const specs={
  'cat-growth':['32:3346',1338,'32:3544','cat-end'],
 };
 const node=(parent,id)=>parent.querySelector(`[data-node-id="${id}"]`);
+const petMotionURL='assets/cat-pet-motion-24fps.webp',petMotionDuration=9930;
+let petMotionLoading=null,petMotionSerial=0,pendingPetResponse=false;
+const petMotionStates=new Map();
+function preparePetMotion(){
+ if(!petMotionLoading)petMotionLoading=new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve();image.onerror=()=>reject();image.src=petMotionURL;}).catch(()=>{petMotionLoading=null;throw new Error('pet motion unavailable');});
+ return petMotionLoading;
+}
+function stopPetMotion(page){const state=petMotionStates.get(page);if(!state)return;clearTimeout(state.timer);state.image?.remove();if(state.original)state.original.style.visibility=state.visibility;petMotionStates.delete(page);}
+function playPetMotion(page){
+ if(!page)return;stopPetMotion(page);const cat=node(page,page.id==='cat-entry'?'32:2384':'32:2247'),original=cat?.querySelector('img');if(!cat||!original)return;
+ const state={original,visibility:original.style.visibility,image:null,timer:null};petMotionStates.set(page,state);
+ preparePetMotion().then(()=>{
+  if(petMotionStates.get(page)!==state||page.hidden||location.hash!=='#'+page.id)return;
+  const image=document.createElement('img');state.image=image;image.alt='';image.draggable=false;image.className='cat-pet-motion';
+  Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none'});
+  image.onload=()=>{if(petMotionStates.get(page)!==state)return;original.style.visibility='hidden';state.timer=setTimeout(()=>stopPetMotion(page),petMotionDuration);};
+  image.onerror=()=>stopPetMotion(page);cat.append(image);image.src=petMotionURL+'#play-'+(++petMotionSerial);
+ }).catch(()=>{if(petMotionStates.get(page)===state)stopPetMotion(page);});
+}
 function action(el,target,label){
  if(!el)throw Error(`Missing detail action: ${label}`);
  el.style.pointerEvents='auto';el.dataset.detailRoute=target;el.setAttribute('data-hotspot','');el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',label);el.classList.add('detail-action');
@@ -67,7 +86,7 @@ function page(route){
   } else { action(node(page,'32:2265'),'cat-growth','查看成长阶段'); action(node(page,'32:2297'),'cat-growth','查看成长档案'); }
   const diaryHit=document.createElement('button');diaryHit.type='button';diaryHit.className='detail-diary-hit';diaryHit.dataset.sourceNodeId='32:2225';content.append(diaryHit);action(diaryHit,route==='cat-end'?'cat-pet':'cat-diary','查看Ta的心情日记');
   if(route!=='cat-end'){const pet=document.createElement('button');pet.type='button';pet.className='detail-pet-hit';content.append(pet);action(pet,'cat-end','摸一摸Ta');}
-  const head=node(content,route==='cat-entry'?'32:2393':'32:2256');if(head){head.dataset.hotspot='';head.setAttribute('role','button');head.tabIndex=0;head.setAttribute('aria-label','摸摸头');let restoreTimer;const play=()=>{const ids=route==='cat-entry'?['32:2392','32:2394','32:2395','32:2396','32:2397']:['32:2255','32:2257','32:2258','32:2259','32:2260'];const others=ids.map(id=>node(content,id)).filter(Boolean);clearTimeout(restoreTimer);others.forEach(el=>{el.style.opacity='0';el.style.pointerEvents='none';});const cat=node(content,route==='cat-entry'?'32:2384':'32:2247');cat?.animate([{transform:'rotate(0deg)'},{transform:'rotate(-3deg)'},{transform:'rotate(3deg)'},{transform:'rotate(0deg)'}],{duration:480,easing:'ease-in-out'});restoreTimer=setTimeout(()=>others.forEach(el=>{el.style.opacity='';el.style.pointerEvents='';}),1000);};head.addEventListener('click',play);head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});}
+  const head=node(content,route==='cat-entry'?'32:2393':'32:2256');if(head){head.dataset.hotspot='';head.setAttribute('role','button');head.tabIndex=0;head.setAttribute('aria-label','摸摸头');let restoreTimer;const play=()=>{const ids=route==='cat-entry'?['32:2392','32:2394','32:2395','32:2396','32:2397']:['32:2255','32:2257','32:2258','32:2259','32:2260'];const others=ids.map(id=>node(content,id)).filter(Boolean);clearTimeout(restoreTimer);others.forEach(el=>{el.style.opacity='0';el.style.pointerEvents='none';});playPetMotion(page);restoreTimer=setTimeout(()=>others.forEach(el=>{el.style.opacity='';el.style.pointerEvents='';}),1000);};head.addEventListener('click',play);head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});}
   if(route==='cat-end'){
    page.dataset.nodeId='46:8640';node(page,'32:2124').style.height='1142px';
    node(page,'32:2241').remove();
@@ -114,9 +133,12 @@ export function mountCatDetails(){
  document.querySelector('.preview-controls nav').insertAdjacentHTML('beforeend','<a href="#cat-entry">AI玩具猫详情</a>');
 }
 export function wireCatDetails(){
+ const updatePetRoute=()=>{for(const page of petMotionStates.keys())if(location.hash!=='#'+page.id)stopPetMotion(page);if(['#cat-entry','#cat-detail','#cat-end'].includes(location.hash))setTimeout(()=>{if(['#cat-entry','#cat-detail','#cat-end'].includes(location.hash))preparePetMotion().catch(()=>{});},900);if(pendingPetResponse){pendingPetResponse=false;if(location.hash==='#cat-end')requestAnimationFrame(()=>playPetMotion(document.querySelector('#cat-end')));}};
+ addEventListener('hashchange',updatePetRoute);updatePetRoute();
  document.querySelector('#phone').addEventListener('click',e=>{
   const target=e.target.closest('[data-detail-route]');if(!target||target.closest('[inert]'))return;
   let next=target.dataset.detailRoute;
+  if(target.classList.contains('detail-pet-hit'))pendingPetResponse=true;
   location.hash=next;
  });
  document.querySelector('#phone').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-detail-route]')){e.preventDefault();e.target.click();}});
