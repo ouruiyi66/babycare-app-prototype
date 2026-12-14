@@ -35,3 +35,7 @@
 @media (prefers-reduced-motion: reduce) { #scan:not([hidden]) .scan-line { animation: none; } }
 /* The reflection image contains an opaque white rectangle; keep the transparent cat and its shadow. */
 #family .cat-reflection,#name .cat-reflection{display:none}
+
+/* The transparent animation replaces only the welcome-page cat once it is ready. */
+#welcome .wave-animation{opacity:0;transform:scaleX(-1)}
+#welcome .wave-animation.is-ready{opacity:1}

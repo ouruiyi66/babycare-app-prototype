@@ -28,7 +28,7 @@ export function mountBindingScreens(){
     <div class="flow-scroll"><div class="flow-canvas">${back('family')}${title('想怎么称呼<span>Ta</span>？')}${tiltedCat()}<form id="name-form" class="name-form"><label class="name-field" data-hotspot><span class="sr-only">设备新称呼</span><input id="pet-name" type="text" value="松果" maxlength="12" autocomplete="off" spellcheck="false" aria-describedby="name-help" enterkeyhint="done"><span class="name-count"><b id="name-length">2</b>/12</span></label><p id="name-help">0–12个字符，支持中英文和数字，不支持特殊符号</p></form></div></div>${footer('确认Ta的新称呼','', 'confirm-name')}
   </section>
   <section id="welcome" class="screen flow-screen" data-node-id="1:3789" aria-label="绑定成功去认识Ta" hidden>
-    <div class="flow-scroll"><div class="flow-canvas">${back('name')}<div class="wave-cat"><div>${img('cat-welcome-transparent.webp','','挥手打招呼的玩具猫')}</div></div><div class="wave-greeting">${greeting()}</div><h1 class="welcome-pet"><span id="welcome-name">松果</span>终于见到你啦～</h1></div></div>${footer('去认识<span>Ta</span>','dashboard')}
+    <div class="flow-scroll"><div class="flow-canvas">${back('name')}<div class="wave-cat"><div>${img('cat-welcome-transparent.webp','wave-poster','挥手打招呼的玩具猫')}<img class="wave-animation" alt="" aria-hidden="true" decoding="async"></div></div><div class="wave-greeting">${greeting()}</div><h1 class="welcome-pet"><span id="welcome-name">松果</span>终于见到你啦～</h1></div></div>${footer('去认识<span>Ta</span>','dashboard')}
   </section>
   <section id="dashboard" class="screen" data-node-id="1:5742" aria-label="已绑定设备首页" hidden>
     <div class="dashboard-scroll"><div class="dashboard-content">${img('22c16.svg?v=2','home-bg')}${img('8c291.svg','home-glow')}<header class="home-header">${img('3c783.png','brand','Babycare')}<div class="header-actions"><span class="pill" aria-label="通知（展示）">${img('28899.svg')}</span><span class="pill" aria-label="添加（展示）">${img('f029f.svg')}</span></div></header>
@@ -48,6 +48,8 @@ let petName=sessionStorage.getItem(PET_NAME_KEY)||'松果';
 const defaultHelp='0–12个字符，支持中英文和数字，不支持特殊符号';
 function validateName(){const input=document.querySelector('#pet-name'),value=input.value;const valid=/^[\p{Script=Han}A-Za-z0-9]*$/u.test(value)&&[...value].length<=12;document.querySelector('#name-length').textContent=[...value].length;input.setAttribute('aria-invalid',String(!valid));document.querySelector('#name-help').textContent=valid?defaultHelp:'仅支持中英文和数字，最多12个字符';document.querySelector('#name-help').classList.toggle('invalid',!valid);document.querySelector('#confirm-name').disabled=!valid;return valid;}
 export function wireBindingScreens(){
+  const waveAnimation=document.querySelector('#welcome .wave-animation');
+  waveAnimation.addEventListener('load',()=>{waveAnimation.classList.add('is-ready');document.querySelector('#welcome .wave-poster').style.visibility='hidden';});
   document.querySelector('#phone').addEventListener('click',e=>{const action=e.target.closest('[data-route]');if(action){location.hash=action.dataset.route;}});
   document.querySelector('#prepare .search').onclick=()=>{location.hash='scan';};
   const nameInput=document.querySelector('#pet-name');
@@ -65,6 +67,7 @@ export function enterBindingScreen(route){
   document.querySelector('#phone').classList.toggle('scan-active',route==='scan');
   if(route==='scan'&&!new URLSearchParams(location.search).has('freeze'))connectionTimer=setTimeout(()=>{if(location.hash==='#scan')location.hash='found';},2500);
   if(route==='connecting'&&!new URLSearchParams(location.search).has('freeze'))connectionTimer=setTimeout(()=>{if(location.hash==='#connecting')location.hash='family';},2000);
+  if(route==='name'||route==='welcome'){const wave=document.querySelector('#welcome .wave-animation');if(!wave.getAttribute('src'))wave.src='assets/cat-welcome-wave-24fps.webp';}
   if(route==='welcome')document.querySelector('#welcome-name').textContent=petName;
   if(route==='dashboard')document.querySelector('#dashboard .overview-cat h2').textContent=petName;
 }

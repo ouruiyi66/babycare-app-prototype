@@ -4,7 +4,7 @@ import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyProtot
 import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=lazy-images-1';
 import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=buckle-motion-2';
 import {mountCatDetails,wireCatDetails} from './cat-details.js?v=lazy-images-1';
-import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=lossless-images-1';
+import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=welcome-wave-1';
 import {mountTabScreens} from './tabs.js?v=scene-copy-restore-1';
 import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=scene-guide-overlay-1';
 import {fitPhonePreview} from './preview-viewport.js?v=viewport-restore-1';
