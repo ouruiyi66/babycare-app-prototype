@@ -103,3 +103,7 @@
 
 .monitor-dynamic-toast { position:absolute; left:50%; bottom:110px; transform:translateX(-50%); z-index:100; padding:10px 18px; border-radius:24px; background:rgba(35,35,35,.86); color:#fff; font:14px/20px "PingFang SC",sans-serif; white-space:nowrap; pointer-events:none; }
 #monitor-fence [data-node-id="101:73120"] { min-width:64px; min-height:44px; cursor:pointer; }
+/* Guide artwork sits over the navigation button in the exported frame. */
+#monitor-guide-2 [data-node-id="97:52709"] { pointer-events: none; }
+#monitor-guide-4 [data-node-id="91:28926"],
+#monitor-guide-4 [data-node-id="91:28929"] { pointer-events: none; }

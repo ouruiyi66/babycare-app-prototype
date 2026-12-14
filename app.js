@@ -2,7 +2,7 @@ import {animateTabChange} from './tab-motion.js';
 import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v=lazy-images-1';
 import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyPrototypeState,showFirstDeviceGuide,showSceneCompletionGuide} from './prototype-state.js?v=feedback-20261214-1';
 import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=lazy-images-1';
-import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=feedback-20261214-1';
+import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=feedback-guide-switch-2';
 import {mountCatDetails,wireCatDetails} from './cat-details.js?v=feedback-20261214-1';
 import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=welcome-wave-1';
 import {mountTabScreens} from './tabs.js?v=scene-copy-restore-1';
@@ -268,7 +268,7 @@ function showHints(screen){
   const scale=phoneBounds.width/375;
   const fragments=document.createDocumentFragment();
   screen.querySelectorAll(hotspotSelector).forEach(target=>{
-    if(screen.id === 'monitor-album' && target.getAttribute('data-node-id') === 'I100:69413;7900:200655')return;
+    if((screen.id === 'monitor-album' && target.getAttribute('data-node-id') === 'I100:69413;7900:200655') || (screen.id === 'monitor-album-grid' && target.getAttribute('data-node-id') === 'I100:69677;7900:200655'))return;
     const parentTarget=target.parentElement.closest(hotspotSelector);
     if(parentTarget&&screen.contains(parentTarget))return;
     if(target.closest('[hidden],[inert],[aria-disabled="true"]'))return;

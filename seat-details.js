@@ -103,7 +103,8 @@ function readSeatSwitches(){try{return JSON.parse(localStorage.getItem('babycare
 function refreshSeatSwitches(){const state=readSeatSwitches();document.querySelectorAll('[data-seat-switch]').forEach(button=>{button.setAttribute('aria-checked',String(state[button.dataset.seatSwitch]===true));});document.querySelector('#seat-detail [data-node-id="52:23934"]')?.classList.toggle('seat-climate-enabled',state.climate===true);}
 function addSeatSwitch(root,row,key,frame){
  const button=document.createElement('button'),thumb=document.createElement('span');button.type='button';button.className='seat-node seat-action seat-external-switch';thumb.className='seat-switch-thumb';button.dataset.seatSwitch=key;button.setAttribute('role','switch');button.setAttribute('aria-label',key==='climate'?'智能温控':'动态平衡');
- Object.assign(button.style,{left:`${row.b.x-frame.rows[0].b.x}px`,top:`${row.b.y-frame.rows[0].b.y}px`,width:`${row.b.width}px`,height:`${row.b.height}px`});
+ const bounds=assetMap.get(row.id)?.render||row.b;
+ Object.assign(button.style,{left:`${bounds.x-frame.rows[0].b.x}px`,top:`${bounds.y-frame.rows[0].b.y}px`,width:`${bounds.width}px`,height:`${bounds.height}px`});
  button.addEventListener('click',event=>{event.stopPropagation();const state=readSeatSwitches();state[key]=state[key]!==true;localStorage.setItem('babycare-test:seat-switches',JSON.stringify(state));refreshSeatSwitches();});button.append(thumb);root.append(button);
 }
 const levelFrames={
@@ -140,10 +141,10 @@ export function mountSeatDetails(){
    const buckle=built.elements.get('52:23885');
    if(buckle&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const animation=document.createElement('img');animation.src='assets/seat-safety-buckle.gif';animation.alt='';animation.className='seat-safety-motion-image';buckle.classList.add('seat-safety-motion');buckle.replaceChildren(animation);}
    for(const [id,key] of [['52:23942','climate'],['52:23949','balance']]){
-    addSeatSwitch(built.root,frame.rows.find(item=>item.id===id),key,frame);
+    built.elements.get(id)?.remove();addSeatSwitch(built.root,frame.rows.find(item=>item.id===id),key,frame);
    }
   }
-  if(frame.id==='52:23551'||frame.id==='52:23567'){const key=frame.id==='52:23551'?'climate':'balance';const id=frame.id==='52:23551'?'I52:23556;4865:175957':'I52:23572;4865:175957';const row=frame.rows.find(item=>item.id===id);addSeatSwitch(built.root,row,key,frame);}
+  if(frame.id==='52:23551'||frame.id==='52:23567'){const key=frame.id==='52:23551'?'climate':'balance';const id=frame.id==='52:23551'?'I52:23556;4865:175957':'I52:23572;4865:175957';const row=frame.rows.find(item=>item.id===id);built.elements.get(id)?.remove();addSeatSwitch(built.root,row,key,frame);}
   setupSeatLevels(frame,built,page);setupSeatDirections(frame,built,page);
   const tiltButtons={'52:23762':['52:23766','52:23767'],'52:23793':['52:23797','52:23798'],'52:23824':['52:23828','52:23829']}[frame.id];
   if(tiltButtons)tiltButtons.forEach((id,index)=>{const el=built.elements.get(id);if(!el)return;delete el.dataset.seatRoute;el.classList.add('seat-action','seat-tilt-option');el.dataset.tiltDirection=index?'down':'up';el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',index?'下倾':'上倾');const activate=event=>{event.stopPropagation();writeSeatControls({tiltDirection:el.dataset.tiltDirection});paintTiltSelection();animateSeatTilt(page.id,index?30:0);};el.addEventListener('click',activate);el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activate(event);}});});
