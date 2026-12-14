@@ -97,3 +97,7 @@
 #seat-detail .seat-buckle-animated{border-radius:5px;background:#e50046}
 #seat-detail .seat-buckle-animated::before,#seat-detail .seat-buckle-animated::after{display:none}
 #seat-detail .seat-buckle-animated>img{filter:brightness(0) invert(1)}
+
+/* The animated alert artwork blends its white canvas into the pale red label. */
+#seat-detail .seat-safety-motion{overflow:hidden;isolation:isolate;border-radius:7px!important;background:#f7e1e7}
+#seat-detail .seat-safety-motion .seat-safety-motion-image{position:absolute;left:-16.5px;top:-18.75px;width:133px;height:63px;max-width:none;mix-blend-mode:multiply;pointer-events:none}

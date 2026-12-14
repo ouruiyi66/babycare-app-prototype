@@ -2,7 +2,7 @@ import {animateTabChange} from './tab-motion.js';
 import {mountProfile,enterProfile,transitionProfileScreens} from './profile.js?v=lazy-images-1';
 import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyPrototypeState,showFirstDeviceGuide,showSceneCompletionGuide} from './prototype-state.js?v=scene-switch-3';
 import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssistantSidebar} from './assistant.js?v=lazy-images-1';
-import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=seat-entry-fix-1';
+import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=buckle-motion-2';
 import {mountCatDetails,wireCatDetails} from './cat-details.js?v=lazy-images-1';
 import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=lossless-images-1';
 import {mountTabScreens} from './tabs.js?v=mobile-opt-1';

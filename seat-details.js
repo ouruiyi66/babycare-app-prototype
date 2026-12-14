@@ -137,6 +137,8 @@ export function mountSeatDetails(){
   }
   if(frame.id==='52:23858'){
    const header=built.elements.get('52:23968');page.append(header);scroll.addEventListener('scroll',()=>page.classList.toggle('is-scrolled',scroll.scrollTop>0),{passive:true});
+   const buckle=built.elements.get('52:23885');
+   if(buckle&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const animation=document.createElement('img');animation.src='assets/seat-safety-buckle.gif';animation.alt='';animation.className='seat-safety-motion-image';buckle.classList.add('seat-safety-motion');buckle.replaceChildren(animation);}
    for(const [id,key] of [['52:23942','climate'],['52:23949','balance']]){
     addSeatSwitch(built.root,frame.rows.find(item=>item.id===id),key,frame);
    }
