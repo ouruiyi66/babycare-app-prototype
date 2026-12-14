@@ -1,6 +1,7 @@
 import {artwork,withIcons} from './embedded-art.js';
 import templates from './monitor-templates.js?v=mobile-opt-1';
 import { readMonitorState, updateMonitorState } from './monitor-state.js';
+import { monitorPadArt } from './monitor-pad-art.js';
 
 // Source frames remain independent: states are not flattened into screenshots.
 const frames = {
@@ -359,19 +360,24 @@ export function mountMonitorPages(){
   const controlPad = phone.querySelector('#monitor-control [data-node-id="I97:43219;7805:138553"]');
   const padImage = controlPad?.querySelector('img');
   if (controlPad && padImage) {
-    const original = padImage.getAttribute('src');
-    const directions = {
-      down: ['e563e2d02f36478b.svg', ''], up: ['62a1db373ac7792a.svg', ''],
-      left: ['d89fa01e7d6b47e4.svg', ''], right: ['e2457df18057161a.svg', 'rotate(-90deg) scaleY(-1)'],
-    };
-    const restore = () => { padImage.src = original; padImage.style.transform = ''; };
+    const artworkLayers = {};
+    for (const [direction, svg] of Object.entries(monitorPadArt)) {
+      const layer = document.createElement('div');
+      layer.className = 'monitor-pad-active';
+      layer.dataset.direction = direction;
+      layer.innerHTML = svg;
+      if (direction === 'right') layer.style.transform = 'rotate(-90deg) scaleY(-1)';
+      controlPad.append(layer);
+      artworkLayers[direction] = layer;
+    }
+    const restore = () => { Object.values(artworkLayers).forEach(layer => { layer.style.display = 'none'; }); };
+    const showDirection = direction => { restore(); artworkLayers[direction].style.display = 'block'; };
     controlPad.dataset.hotspot = ''; controlPad.setAttribute('role', 'button'); controlPad.setAttribute('aria-label', '长按方向控制云台'); controlPad.tabIndex = 0;
     controlPad.addEventListener('pointerdown', event => {
       const box = controlPad.getBoundingClientRect();
       const x = event.clientX - box.left - box.width / 2, y = event.clientY - box.top - box.height / 2;
       const direction = Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
-      const [asset, transform] = directions[direction];
-      padImage.src = `assets/monitor/${asset}`; padImage.style.transform = transform;
+      showDirection(direction);
       controlPad.setPointerCapture(event.pointerId);
     });
     controlPad.addEventListener('pointerup', restore);
@@ -380,8 +386,7 @@ export function mountMonitorPages(){
     controlPad.addEventListener('keydown', event => {
       const direction = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[event.key];
       if (!direction) return;
-      event.preventDefault(); const [asset, transform] = directions[direction];
-      padImage.src = `assets/monitor/${asset}`; padImage.style.transform = transform;
+      event.preventDefault(); showDirection(direction);
     });
     controlPad.addEventListener('keyup', event => { if (event.key.startsWith('Arrow')) restore(); });
     controlPad.addEventListener('blur', restore);
