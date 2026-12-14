@@ -10,25 +10,33 @@ const specs={
  'cat-growth':['32:3346',1338,'32:3544','cat-end'],
 };
 const node=(parent,id)=>parent.querySelector(`[data-node-id="${id}"]`);
-const petMotionURL='assets/cat-pet-motion-24fps.webp?v=2',petMotionDuration=9930;
-let petMotionLoading=null,petMotionSerial=0,pendingPetResponse=false;
-const petMotionStates=new Map();
-function preparePetMotion(){
- if(!petMotionLoading)petMotionLoading=new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve();image.onerror=()=>reject();image.src=petMotionURL;}).catch(()=>{petMotionLoading=null;throw new Error('pet motion unavailable');});
- return petMotionLoading;
+const petMotionDurations=[2500,2500,2500,2416];
+let petMotionSerial=0,pendingPetResponse=false;
+const petMotionLoading=new Map(),petMotionStates=new Map();
+const petMotionURL=index=>`assets/cat-pet-motion-v3-${index}.webp`;
+function preparePetMotion(index=0){
+ if(!petMotionLoading.has(index)){const task=new Promise((resolve,reject)=>{const image=new Image();image.fetchPriority='low';image.onload=()=>resolve();image.onerror=()=>reject();image.src=petMotionURL(index);}).catch(()=>{petMotionLoading.delete(index);throw new Error('pet motion unavailable');});petMotionLoading.set(index,task);}
+ return petMotionLoading.get(index);
 }
-function stopPetMotion(page){const state=petMotionStates.get(page);if(!state)return;clearTimeout(state.timer);clearTimeout(state.noticeTimer);state.notice?.remove();state.image?.remove();if(state.original)state.original.style.visibility=state.visibility;petMotionStates.delete(page);}
+function stopPetMotion(page){const state=petMotionStates.get(page);if(!state)return;clearTimeout(state.timer);clearTimeout(state.noticeTimer);state.notice?.remove();state.nextImage?.remove();state.image?.remove();if(state.original)state.original.style.visibility=state.visibility;petMotionStates.delete(page);}
 function playPetMotion(page){
  if(!page)return;stopPetMotion(page);const cat=node(page,page.id==='cat-entry'?'32:2384':'32:2247'),original=cat?.querySelector('img');if(!cat||!original)return;
- const state={original,visibility:original.style.visibility,image:null,timer:null,notice:null,noticeTimer:null};petMotionStates.set(page,state);
- state.noticeTimer=setTimeout(()=>{if(petMotionStates.get(page)!==state)return;const notice=document.createElement('span');state.notice=notice;notice.textContent='小猫正在准备动作…';notice.setAttribute('role','status');Object.assign(notice.style,{position:'absolute',left:'50%',bottom:'8px',transform:'translateX(-50%)',padding:'7px 12px',borderRadius:'16px',background:'rgba(45,45,45,.78)',color:'#fff',font:'12px/18px "PingFang SC",sans-serif',whiteSpace:'nowrap',pointerEvents:'none',zIndex:'3'});cat.append(notice);},500);
- preparePetMotion().then(()=>{
-  if(petMotionStates.get(page)!==state||page.hidden||location.hash!=='#'+page.id)return;
-  const image=document.createElement('img');state.image=image;image.alt='';image.draggable=false;image.className='cat-pet-motion';
-  Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none'});
-  image.onload=()=>{if(petMotionStates.get(page)!==state)return;clearTimeout(state.noticeTimer);state.notice?.remove();state.notice=null;original.style.visibility='hidden';state.timer=setTimeout(()=>stopPetMotion(page),petMotionDuration);};
-  image.onerror=()=>stopPetMotion(page);cat.append(image);image.src=petMotionURL+'#play-'+(++petMotionSerial);
- }).catch(()=>{if(petMotionStates.get(page)===state)stopPetMotion(page);});
+ const state={original,visibility:original.style.visibility,image:null,nextImage:null,timer:null,notice:null,noticeTimer:null};petMotionStates.set(page,state);
+ const isCurrent=()=>petMotionStates.get(page)===state&&!page.hidden&&location.hash==='#'+page.id;
+ const clearNotice=()=>{clearTimeout(state.noticeTimer);state.notice?.remove();state.notice=null;};
+ const showNoticeLater=()=>{clearNotice();state.noticeTimer=setTimeout(()=>{if(!isCurrent())return;const notice=document.createElement('span');state.notice=notice;notice.textContent='小猫正在准备动作…';notice.setAttribute('role','status');Object.assign(notice.style,{position:'absolute',left:'50%',bottom:'8px',transform:'translateX(-50%)',padding:'7px 12px',borderRadius:'16px',background:'rgba(45,45,45,.78)',color:'#fff',font:'12px/18px "PingFang SC",sans-serif',whiteSpace:'nowrap',pointerEvents:'none',zIndex:'3'});cat.append(notice);},500);};
+ const prefetchNext=index=>{if(index>=petMotionDurations.length||!isCurrent())return;preparePetMotion(index).then(()=>prefetchNext(index+1)).catch(()=>{});};
+ const showPart=index=>{
+  if(!isCurrent())return;showNoticeLater();
+  preparePetMotion(index).then(()=>{
+   if(!isCurrent())return;
+   const image=document.createElement('img');state.nextImage=image;image.alt='';image.draggable=false;image.className='cat-pet-motion';
+   Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',transform:'translate(10px,-10px)'});
+   image.onload=()=>{if(!isCurrent()){image.remove();return;}clearNotice();original.style.visibility='hidden';state.image?.remove();state.image=image;state.nextImage=null;if(index===0)prefetchNext(1);state.timer=setTimeout(()=>{if(index+1<petMotionDurations.length)showPart(index+1);else stopPetMotion(page);},petMotionDurations[index]);};
+   image.onerror=()=>stopPetMotion(page);cat.append(image);image.src=petMotionURL(index)+'#play-'+(++petMotionSerial);
+  }).catch(()=>{if(petMotionStates.get(page)===state)stopPetMotion(page);});
+ };
+ showPart(0);
 }
 function action(el,target,label){
  if(!el)throw Error(`Missing detail action: ${label}`);
