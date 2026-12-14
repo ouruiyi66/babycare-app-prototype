@@ -32,7 +32,7 @@ function playPetMotion(page){
   preparePetMotion(index).then(()=>{
    if(!isCurrent())return;
    const image=document.createElement('img');state.nextImage=image;image.alt='';image.draggable=false;image.className='cat-pet-motion';
-   Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',visibility:'hidden',transform:'translate(10px,-10px)'});
+   Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',visibility:'hidden',transform:'translate(2%,1%) scale(1.04)',transformOrigin:'50% 100%'});
    image.onload=()=>{if(!isCurrent()){image.remove();return;}clearNotice();original.style.visibility='hidden';state.image?.remove();image.style.visibility='visible';state.image=image;state.nextImage=null;if(index===0)prefetchNext(1);state.timer=setTimeout(()=>{if(index+1<petMotionDurations.length)showPart(index+1);else stopPetMotion(page);},petMotionDurations[index]);};
    image.onerror=()=>stopPetMotion(page);cat.append(image);image.src=petMotionURL(index)+'#play-'+(++petMotionSerial);
   }).catch(()=>{if(petMotionStates.get(page)===state)stopPetMotion(page);});
