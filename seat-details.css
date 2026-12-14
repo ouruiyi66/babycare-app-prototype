@@ -101,3 +101,9 @@
 /* The animated alert artwork blends its white canvas into the pale red label. */
 #seat-detail .seat-safety-motion{overflow:hidden;isolation:isolate;border-radius:7px!important;background:#f7e1e7}
 #seat-detail .seat-safety-motion .seat-safety-motion-image{position:absolute;left:-16.5px;top:-18.75px;width:133px;height:63px;max-width:none;mix-blend-mode:multiply;pointer-events:none}
+
+/* Show only the animated safety buckle, using the white alert background. */
+#seat-detail [data-node-id="52:23884"]{display:none!important}
+#seat-detail [data-node-id="52:23885"]{left:0!important;background:#fff!important;border-radius:7px!important;overflow:hidden}
+#seat-detail [data-node-id="I52:23885;1823:44125"]{background:transparent!important}
+#seat-detail :is([data-node-id="I52:23885;1823:44123"],[data-node-id="I52:23885;1823:44128"]){display:none}
