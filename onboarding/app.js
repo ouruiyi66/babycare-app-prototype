@@ -2,7 +2,7 @@ function maskPhone(value){return value.length>7?value.slice(0,3)+'****'+value.sl
 const $=(s,r=document)=>r.querySelector(s), screens=[...document.querySelectorAll('.screen')];
 function show(id){
  const destination={home:'home',scene:'scenes-empty',ai:'ai',profile:'profile-empty'}[id];
- if(destination){location.replace('../index.html?v=revision2#'+destination);return;}
+ if(destination){location.replace('../index.html?v=binding-unblock-2#'+destination);return;}
  const previous=screens.find(screen=>!screen.hidden),next=document.getElementById(id);
  if(!next)return;
  document.querySelectorAll('.onboarding-transition-ghost').forEach(el=>el.remove());
