@@ -27,7 +27,6 @@
 @keyframes monitor-floating-in { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) { #monitor-detail .monitor-floating-window { animation: none; } }
 .monitor-replay-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-#monitor-event-filter [data-name="icon_16px/select"] img { clip-path: circle(50% at 50% 50%); }
 #monitor-detail .monitor-detail-header-placeholder { width: 375px; height: 88px; flex: none; }
 #monitor-detail .monitor-detail-fixed-header { position: absolute; left: 0; top: 0; width: 375px; z-index: 30; background: #f7f7f7; }
 #monitor-settings .monitor-settings-header-placeholder { width: 375px; height: 88px; flex: none; }
@@ -143,3 +142,16 @@
   -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
 }
+
+/* The date picker opens downward; the next-event control points forward. */
+.monitor-page [data-node-id$="97:45048"] [data-node-id="1:165"] img { transform: rotate(-90deg); }
+#monitor-events [id="node-23_13451"] img { transform: scaleX(-1); }
+/* The final playback control is fullscreen, not a second volume icon. */
+.monitor-page [id="node-97_56660"] { background: url('assets/monitor/fullscreen-figma.svg') center / 32px 32px no-repeat; }
+.monitor-page [id="node-97_56660"] > * { visibility: hidden; }
+
+/* Filter selection uses the square checkbox shown in the design. */
+#monitor-event-filter [data-name="选项"] [data-name="icon_16px/select"] { box-sizing: border-box; width: 16px; height: 16px; border: 1px solid #aaa; border-radius: 3px; }
+#monitor-event-filter [data-name="选项"] [data-name="icon_16px/select"] img { visibility: hidden; }
+#monitor-event-filter [data-name="选项"][data-checked="true"] [data-name="icon_16px/select"] { background: #303030; border-color: #303030; }
+#monitor-event-filter [data-name="选项"][data-checked="true"] [data-name="icon_16px/select"]::after { content: ''; position: absolute; left: 4px; top: 2px; width: 5px; height: 8px; border: solid white; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }

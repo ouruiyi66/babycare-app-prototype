@@ -546,12 +546,24 @@ export function mountMonitorPages(){
     const label = filterLabels.find(value => option.textContent.trim() === value);
     if (!label) return;
     option.dataset.hotspot = ''; option.setAttribute('role', 'button'); option.tabIndex = 0;
-    const choose = () => { updateMonitorState({ eventFilter: label }); go('monitor-events'); };
+    const choose = () => {
+      const state = readMonitorState();
+      const selected = Array.isArray(state.eventFilters) ? state.eventFilters : (state.eventFilter === '全部动态' ? [] : [state.eventFilter]);
+      const next = label === '全部动态' ? [] : selected.includes(label) ? selected.filter(item => item !== label) : [...selected, label];
+      updateMonitorState({ eventFilters: next, eventFilter: next.length ? next[0] : '全部动态' });
+      refreshMonitorScreen('monitor-event-filter');
+    };
     option.addEventListener('click', choose);
     option.addEventListener('keydown', event => {
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(); }
     });
   });
+  const filterDone = filterPage.querySelector('[data-name="Filter (筛选)"]');
+  if (filterDone) {
+    filterDone.dataset.hotspot = ''; filterDone.setAttribute('role', 'button'); filterDone.setAttribute('aria-label', '完成筛选'); filterDone.tabIndex = 0;
+    filterDone.addEventListener('click', () => go('monitor-events'));
+    filterDone.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); go('monitor-events'); } });
+  }
   for (const [index, id, label] of [[0, '97:45061', '宝宝哭闹'], [1, '97:45068', '靠近围栏'], [2, '97:45075', '宝宝醒来']]) {
     target(events, id, () => startReplay(index), `播放${label}事件`);
   }
@@ -604,12 +616,12 @@ export function mountMonitorPages(){
         };
         axis.restoreTimeline = () => {
           const state = readMonitorState();
-          move((state.replayOffset || 0) - replayProgress(state) * 40);
+          move((state.replayOffset || 0) + 5 - replayProgress(state) * 10);
         };
         axis.moveTimeline = move;
         axis.addEventListener('pointerdown', event => {
           const state = readMonitorState();
-          drag = { x: event.clientX, offset: (state.replayOffset || 0) - replayProgress(state) * 40, progress: replayProgress(state) };
+          drag = { x: event.clientX, offset: (state.replayOffset || 0) + 5 - replayProgress(state) * 10, progress: replayProgress(state) };
           axis.dataset.dragging = 'true';
           axis.setPointerCapture(event.pointerId);
         });
@@ -623,12 +635,12 @@ export function mountMonitorPages(){
           const scale = document.getElementById('phone').getBoundingClientRect().width / 375;
           const state = readMonitorState();
           const delta = (event.clientX - drag.x) / scale;
-          const progress = Math.max(0, Math.min(1, drag.progress - delta / 40));
+          const progress = Math.max(0, Math.min(1, drag.progress - delta / 10));
           const video = replayVideo();
           const duration = video && Number.isFinite(video.duration) ? Math.min(video.duration, 2) : (state.replayDuration || 0) / 1000;
           if (video && duration) video.currentTime = progress * duration;
           updateMonitorState({ replayElapsed: progress * duration * 1000, replayFinished: false });
-          move((state.replayOffset || 0) - progress * 40);
+          move((state.replayOffset || 0) + 5 - progress * 10);
           delete axis.dataset.dragging;
           drag = null;
         };
@@ -851,6 +863,10 @@ let monitorTimer;
 let privacyRememberDraft = false;
 let replayAnimation;
 let sharedReplayVideo;
+function eventFilterMatches(state, type) {
+  const filters = Array.isArray(state.eventFilters) ? state.eventFilters : (state.eventFilter === '全部动态' ? [] : [state.eventFilter]);
+  return filters.length === 0 || filters.includes(type);
+}
 function replayProgress(state) {
   const video = document.querySelector('.monitor-page:not([hidden]) .monitor-replay-video');
   if (video && Number.isFinite(video.duration) && video.duration > 0) return Math.min(1, video.currentTime / Math.min(video.duration, 2));
@@ -901,28 +917,37 @@ export function refreshMonitorScreen(route) {
       if (option) option.setAttribute('aria-pressed', String(value === choice));
     }
   }
+  if (route === 'monitor-event-filter') {
+    page.querySelectorAll('[data-name="选项"]').forEach(option => {
+      const selectedFilters = Array.isArray(state.eventFilters) ? state.eventFilters : (state.eventFilter === '全部动态' ? [] : [state.eventFilter]);
+      const label = option.textContent.trim();
+      const selected = label === '全部动态' ? selectedFilters.length === 0 : selectedFilters.includes(label);
+      option.dataset.checked = String(selected);
+      option.setAttribute('aria-pressed', String(selected));
+    });
+  }
   if (route === 'monitor-events') {
     const filterTypes = ['宝宝哭声', '靠近围栏边界', '睡眠检测'];
     ['97:45061', '97:45068', '97:45075'].forEach((id, index) => {
       const event = page.querySelector(`[data-node-id="${id}"]`);
       if (event) event.parentElement.hidden = state.deletedEvents.includes(index) ||
-        (state.eventFilter !== '全部动态' && state.eventFilter !== filterTypes[index]);
+        !eventFilterMatches(state, filterTypes[index]);
     });
     const title = page.querySelector('[data-node-id="I97:45056;4766:142166;3644:78076"]');
-    if (title) title.textContent = state.eventFilter;
+    if (title) title.textContent = state.eventFilters?.length > 1 ? state.eventFilters.join('、') : state.eventFilter;
     const date = page.querySelector('[data-node-id="97:45049"]');
     if (date) date.textContent = state.eventDate.replaceAll('-', '/');
   }
   if (['monitor-event-date','monitor-event-filter','monitor-event-more','monitor-events-collapsed'].includes(route)) {
     const date=page.querySelector('[data-node-id$=";97:45049"], [data-node-id="97:45049"], [data-node-id="97:54518"]');
     if(date)date.textContent=state.eventDate.replaceAll('-', '/');
-    if(route==='monitor-event-more') ['97:45061','97:45068','97:45075'].forEach((id,index)=>{const row=page.querySelector(`[data-node-id="${id}"]`); if(row)row.parentElement.hidden=state.deletedEvents.includes(index)||(state.eventFilter!=='全部动态'&&state.eventFilter!==['宝宝哭声','靠近围栏边界','睡眠检测'][index]);});
+    if(route==='monitor-event-more') ['97:45061','97:45068','97:45075'].forEach((id,index)=>{const row=page.querySelector(`[data-node-id="${id}"]`); if(row)row.parentElement.hidden=state.deletedEvents.includes(index)||!eventFilterMatches(state, ['宝宝哭声','靠近围栏边界','睡眠检测'][index]);});
   }
   if (route === 'monitor-events-collapsed') {
     ['97:54529', '97:54536', '97:54543'].forEach((id, index) => {
       const row = page.querySelector(`[data-node-id="${id}"]`);
       if (row) row.hidden = state.deletedEvents.includes(index) ||
-        (state.eventFilter !== '全部动态' && state.eventFilter !== ['宝宝哭声', '靠近围栏边界', '睡眠检测'][index]);
+        !eventFilterMatches(state, ['宝宝哭声', '靠近围栏边界', '睡眠检测'][index]);
     });
   }
   if (route === 'monitor-album-grid' || route === 'monitor-album-manage') {
@@ -1091,7 +1116,7 @@ export function enterMonitorScreen(route) {
           if (!video.paused && !video.seeking && video.currentTime >= Math.min(video.duration, 2)) { video.pause(); video.dispatchEvent(new Event('ended')); return; }
           const state = readMonitorState();
           const axis = document.querySelector(`#${route} [aria-label="拖动时间轴"]`);
-          if (axis && !axis.dataset.dragging) axis.moveTimeline?.((state.replayOffset || 0) - replayProgress(state) * 40);
+          if (axis && !axis.dataset.dragging) axis.moveTimeline?.((state.replayOffset || 0) + 5 - replayProgress(state) * 10);
           if (!video.paused && !video.seeking && timestamp - lastSaved >= 250) {
             updateMonitorState({ replayElapsed: video.currentTime * 1000, replayDuration: Math.min(video.duration, 2) * 1000 });
             lastSaved = timestamp;
