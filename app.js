@@ -6,7 +6,7 @@ import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-det
 import {mountCatDetails,wireCatDetails} from './cat-details.js?v=lazy-images-1';
 import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=lossless-images-1';
 import {mountTabScreens} from './tabs.js?v=scene-copy-restore-1';
-import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=scene-open-entries-1';
+import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=scene-create-once-1';
 import {fitPhonePreview} from './preview-viewport.js?v=viewport-restore-1';
 import {mountMonitorPages,enterMonitorScreen} from './monitor-pages.js?v=lazy-images-1';
 import {readMonitorState} from './monitor-state.js';
