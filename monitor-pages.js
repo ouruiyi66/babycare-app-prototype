@@ -483,6 +483,13 @@ export function mountMonitorPages(){
       });
       refreshMonitorScreen('monitor-tracking');
     }, key);
+    const control = tracking.querySelector(`[data-node-id="${id}"]`);
+    const image = control?.querySelector('img');
+    if (control && image) {
+      control.setAttribute('role', 'switch');
+      control.setAttribute('aria-label', control.querySelector('p')?.textContent.trim() || key);
+      image.parentElement.classList.add('monitor-tracking-switch');
+    }
   }
   const endGuide = () => { updateMonitorState({ guideSeen: true }); go('monitor-events'); };
   const guideButtons = ['91:28779', '97:52687', '91:28988', '91:28919'];
@@ -1073,10 +1080,11 @@ export function refreshMonitorScreen(route) {
       ['100:72787', 'detectionFrame', true], ['100:72789', 'fence', false],
     ]) {
       const control = page.querySelector(`[data-node-id="${id}"]`);
-      const image = control?.querySelector('img');
       const checked = state.settings[key] ?? defaultValue;
-      if (image) image.src = checked ? 'assets/monitor/3ceb0ac996d52a09.svg' : 'assets/monitor/b1afc8f8b3737329.svg';
-      if (control) control.setAttribute('aria-pressed', String(checked));
+      if (control) {
+        control.dataset.checked = String(checked);
+        control.setAttribute('aria-checked', String(checked));
+      }
     }
   }
 }
