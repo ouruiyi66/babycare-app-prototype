@@ -277,11 +277,15 @@ export function mountMonitorPages(){
     const layers = [...video.querySelectorAll(':scope > .monitor-privacy-layer')];
     for (const route of ['monitor-control', 'monitor-record-confirm', 'monitor-recording', 'monitor-record-saved', 'monitor-capture']) {
       const page = phone.querySelector(`#${route}`);
-      page?.querySelectorAll('[data-node-id$="95:34603"]').forEach(frame => {
+      page?.querySelectorAll('[data-node-id$="95:34603"], [data-node-id="97:40995"]').forEach(frame => {
         const first = frame.firstElementChild;
         if (!first) return;
         let after = first;
-        layers.forEach(layer => { const copy = layer.cloneNode(true); after.after(copy); after = copy; });
+        layers.forEach(layer => {
+          const copy = layer.cloneNode(true);
+          if (copy.dataset.nodeId?.endsWith('6400:256342')) frame.append(copy);
+          else { after.after(copy); after = copy; }
+        });
       });
     }
   }
@@ -903,6 +907,11 @@ export function refreshMonitorScreen(route) {
   if (!page) return;
   const state = readMonitorState();
   page.querySelectorAll('.monitor-privacy-layer').forEach(layer => { layer.hidden = state.privacy !== 'blur'; });
+  if (['monitor-control', 'monitor-record-confirm', 'monitor-recording', 'monitor-record-saved', 'monitor-capture'].includes(route)) {
+    page.querySelectorAll('[data-node-id$="622:80887"] img').forEach(icon => {
+      icon.src = artwork(state.privacy !== 'off' ? 'assets/monitor/e11e3c24d3f951b4.svg' : 'assets/monitor/bf7dc498fd5c5031.svg');
+    });
+  }
   if (route === 'monitor-detail') {
     page.querySelectorAll('.monitor-floating-screen, .monitor-floating-window').forEach(element => { element.hidden = !state.floatingWindow; });
     const mini=page.querySelector('.monitor-mini-player');if(mini){mini.hidden=!state.musicStarted;mini.textContent=state.musicPlaying?'Ⅱ':'▶';mini.setAttribute('aria-label',state.musicPlaying?'暂停安抚音乐':'播放安抚音乐');}
