@@ -1,5 +1,5 @@
 import {typePreset} from './typing-effect.js';
-import {markSceneTemplateCreated,markSceneCustomCreated,sceneGuideStage} from './prototype-state.js?v=scene-open-entries-1';
+import {markSceneTemplateCreated,markSceneCustomCreated,sceneGuideStage} from './prototype-state.js?v=scene-guide-overlay-1';
 import {channelFrames,channelAssets,channelHidden,channelLinks} from './channel-source.js?v=review-1203-r3';
 import {mountSceneCarousel} from './tabs.js?v=mobile-opt-1';
 const ids=['94:28252','94:28271','94:28295','94:28407','94:28518','94:28639','94:28670','94:28703','94:28749','94:28791','94:28803','94:28826','94:28849','94:28864','94:28871','94:28878','94:28922','94:28966','94:29012','94:29058','94:29108','94:29158','94:29208','94:29258','94:33496'];

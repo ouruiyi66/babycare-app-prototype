@@ -34,7 +34,7 @@ export function showFirstDeviceGuide(route){
  phone.append(guide);const button=guide.querySelector('button');button.addEventListener('click',()=>{sessionStorage.setItem('babycare-test:home-guide-seen','1');sessionStorage.removeItem('babycare-test:home-guide-pending');guide.remove();});
 }
 export function showSceneCompletionGuide(route){
- if(!['scene-created-home','scene-saved-home'].includes(route)||sessionStorage.getItem(SCENE_GUIDE_PENDING)!=='1')return;
+ if(!route||route.endsWith('-toast')||sessionStorage.getItem(SCENE_GUIDE_PENDING)!=='1')return;
  const phone=document.querySelector('#phone');if(!phone||phone.querySelector('.first-device-guide'))return;
  const guide=document.createElement('div');guide.className='first-device-guide';guide.setAttribute('role','dialog');guide.setAttribute('aria-modal','true');guide.setAttribute('aria-label','探索更多功能');
  guide.innerHTML='<div class="first-device-guide-content"><p>试着和AI助手聊一聊，<br>或前往「我的」看看吧</p><img class="first-device-guide-underline" src="assets/home-guide-underline.svg" alt=""><button type="button">我知道了</button></div>';
