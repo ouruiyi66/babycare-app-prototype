@@ -58,7 +58,7 @@ for(const [name,data] of Object.entries(previews)){
 style=style.replace(/url\(['"]?(assets\/[\w./-]+\.svg)['"]?\)/g,(m,n)=>fs.existsSync(file(n))&&fs.statSync(file(n)).size<22000?'url('+inline(n)+')':m);
 let main=optimize(read('tools/main.html'));
 main=main.replace(/src="(assets\/[\w.-]+\.(?:svg|png))"/g,(m,n)=>fs.statSync(file(n)).size<20000?'src="'+inline(n)+'"':m);
-main=main.replaceAll('assets/22c16.svg?v=2',inline('assets/22c16.svg')).replaceAll(map['assets/3c783.png'],inline(map['assets/3c783.png']));
+for(const name of ['assets/3c783.png','onboarding/assets/intro-animation-poster.png'])main=main.replaceAll(map[name],inline(map[name]));
 main=boot(main,style,bundle('app',true)+'\n'+read('preview-shortcuts.js')+worker.replace('SW_PATH','./sw.js'));
 write('index.html',main);
 const version=hash(main);

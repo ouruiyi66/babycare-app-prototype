@@ -58,7 +58,7 @@ function parkInactive(current){
 function warmNext(current){
  anticipate(current);clearTimeout(warmTimer);
  if(navigator.connection?.saveData)return;
- const next={family:['cat'],welcome:['cat'],dashboard:['monitor','seat','scene'],'cat-detail':['monitor','scene'],'cat-entry':['monitor']}[current]||[];
+ const next={family:['cat','ai'],welcome:['cat','ai'],dashboard:['monitor','ai','seat','scene'],'cat-detail':['monitor','ai','scene'],'cat-entry':['monitor'],'seat-detail':['ai'],'monitor-detail':['ai'],'scenes':['ai','profile'],'scene-created-home':['ai','profile']}[current]||[];
  async function warm(){
   if(route!==current||document.hidden||!next.length)return;
   const key=next.shift();

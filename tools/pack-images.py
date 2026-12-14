@@ -67,7 +67,7 @@ for n in range(5):animate('assets/cat-pet-motion-v4-%d.webp'%n,268,64)
 # Inline a small first-paint fallback for the critical illustrations. Same crop and alpha.
 import base64
 previews={}
-for name in ['5250f.png','34e02.png','monitor/d3b36a66034059ca.png','8522b.png','1dabe.png','f1d20.png','97e11.png','828cb.png','seat-837060903.png','cat-upgrade-transparent.lossless.webp','0cd6e.lossless.webp','714b7.webp','3fb59.webp','53f2e.webp','55cd5.webp','4fdce.lossless.webp','400e9.lossless.webp','cat-welcome-transparent.webp','de35f.webp','cat-new-main.png','91b8e.png','monitor/db8d9277f5aec4a5.webp','seat-raw-3a9f052ba751cd244572c22fe52186e2db717432.png']:
+for name in ['3c783.png','0cbeb.png','cat-new-avatar.png','updated-ai-background.jpg','monitor/144845cade9e597a.webp','monitor/bad975af0df0b587.png','monitor/bf0112c5a7f89c21.png','monitor/3447d62c403d678c.webp','monitor/b1ee11d4e2cba0a2.webp','monitor/f76b79ce1d1c2381.png','5250f.png','34e02.png','monitor/d3b36a66034059ca.png','8522b.png','1dabe.png','f1d20.png','97e11.png','828cb.png','seat-837060903.png','cat-upgrade-transparent.lossless.webp','0cd6e.lossless.webp','714b7.webp','3fb59.webp','53f2e.webp','55cd5.webp','4fdce.lossless.webp','400e9.lossless.webp','cat-welcome-transparent.webp','de35f.webp','cat-new-main.png','91b8e.png','monitor/db8d9277f5aec4a5.webp','seat-raw-3a9f052ba751cd244572c22fe52186e2db717432.png']:
     im=Image.open(original('assets/'+name))
     im.thumbnail((170,170),Image.Resampling.LANCZOS)
     b=io.BytesIO()

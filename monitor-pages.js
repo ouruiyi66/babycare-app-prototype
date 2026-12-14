@@ -876,7 +876,7 @@ export function refreshMonitorScreen(route) {
     const switchNode = page.querySelector('[data-node-id="I95:34607;622:80894;622:80887"]');
     const switchImage = switchNode?.querySelector('img');
     const enabled = state.privacy !== 'off';
-    if (switchImage) switchImage.src = enabled ? 'assets/monitor/e11e3c24d3f951b4.svg' : 'assets/monitor/bf7dc498fd5c5031.svg';
+    if (switchImage) switchImage.src = artwork(enabled ? 'assets/monitor/e11e3c24d3f951b4.svg' : 'assets/monitor/bf7dc498fd5c5031.svg');
     if (switchNode) switchNode.setAttribute('aria-pressed', String(enabled));
     const region = page.querySelector('[data-node-id="1:6734"]');
     if (region) region.style.pointerEvents = enabled ? 'none' : '';
