@@ -98,6 +98,8 @@ export function mountCatDetails(){
  const fragment=document.createDocumentFragment();
  for(const route of Object.keys(specs))fragment.append(page(route));
  const upgrade=modal('cat-upgrade','32:4254','32:2261','32:4392');
+ const updateUpgradeTitle=()=>{const title=node(upgrade,'32:4466');if(title)title.textContent=`一眨眼，${sessionStorage.getItem('babycare-test:cat-name')||'松果'}成年啦！`;};
+ updateUpgradeTitle();addEventListener('hashchange',()=>{if(location.hash==='#cat-upgrade')updateUpgradeTitle();});
  action(node(upgrade,'I32:4475;3581:73311'),'cat-detail','继续陪伴Ta');fragment.append(upgrade);
  const calendar=modal('cat-calendar','32:2607','32:2399','32:2816',[32,174,311,464]);
  const confirm=node(calendar,'I32:2884;3581:73324');action(confirm,'cat-pet','确认日记日期');
