@@ -45,3 +45,7 @@
 /* The scene menu highlights the create row only while it is pressed. */
 .channel-add-panel [data-node-id="94:28632"]{background:transparent!important;transition:background-color .12s ease;-webkit-tap-highlight-color:transparent}
 .channel-add-panel [data-node-id="94:28632"]:active{background:#f7f7f7!important}
+
+/* Manual scenes run on demand; automatic scenes keep their enable switch. */
+.scene-record-start { position: absolute; right: 0; top: 0; width: 78px; height: 32px; padding: 0; border: 0; border-radius: 20px; background: #f1f1f1; color: #111; font: 500 14px/32px "PingFang SC", sans-serif; text-align: center; cursor: pointer; }
+.scene-record-start:active { background: #e6e6e6; }

@@ -285,7 +285,21 @@ function mountSceneDelay(page,trigger){
 function refreshSceneCards(){
  const records=sceneRecords(),source=document.querySelector('#scene-created-home [data-scene-card="created"]');if(!source)return;
  document.querySelectorAll('.channel-home').forEach(page=>{const list=page.querySelector('.my-scenes');if(!list)return;list.querySelectorAll('[data-scene-record]').forEach(card=>card.remove());list.querySelectorAll('[data-scene-card="created"]').forEach(card=>{card.hidden=true;card.style.display='none';});let visible=0;
- for(const record of records){const card=source.cloneNode(true);card.hidden=false;card.style.display='';card.dataset.sceneRecord=record.id;card.dataset.sceneCard='record';card.style.top=`${34+visible++*128}px`;const title=card.querySelector('[data-node-id="94:29136"]');if(title)title.textContent=record.name||'宝宝醒来自动安抚';wire(card,'scene-detail',`查看${record.name||'宝宝醒来自动安抚'}`);const start=card.querySelector('[data-scene-manual-start]');if(start)start.style.display=record.mode==='manual'?'':'none';const originalSwitch=card.querySelector('[data-node-id="94:29153"]');if(originalSwitch){if(record.mode==='manual'&&start)originalSwitch.style.display='none';else{const toggle=document.createElement('button');toggle.type='button';toggle.className='scene-record-switch';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label',`启用${record.name||'场景'}`);toggle.setAttribute('aria-checked',String(record.enabled!==false));toggle.innerHTML='<span></span>';originalSwitch.replaceWith(toggle);toggle.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const updated=sceneRecords().map(item=>item.id===record.id?{...item,enabled:item.enabled===false}:item);saveSceneData({scenes:updated});const enabled=updated.find(item=>item.id===record.id)?.enabled!==false;document.querySelectorAll('[data-scene-record]').forEach(copy=>{if(copy.dataset.sceneRecord===record.id)copy.querySelector('.scene-record-switch')?.setAttribute('aria-checked',String(enabled));});});}}if(page.classList.contains('channel-toast-page')){unwire(card);card.querySelectorAll('[data-channel-route]').forEach(unwire);}list.append(card);}
+ for(const record of records){
+  const card=source.cloneNode(true);card.hidden=false;card.style.display='';card.dataset.sceneRecord=record.id;card.dataset.sceneCard='record';card.style.top=`${34+visible++*128}px`;
+  const name=record.name||'宝宝醒来自动安抚',title=card.querySelector('[data-node-id="94:29136"]');if(title)title.textContent=name;
+  wire(card,'scene-detail',`查看${name}`);
+  const strip=card.querySelector('[data-node-id="94:29139"] img');
+  const originalSwitch=card.querySelector('[data-node-id="94:29153"]');
+  if(originalSwitch&&record.mode==='manual'){
+   if(strip)strip.src='assets/channel--1425869930.png';
+   const start=document.createElement('button');start.type='button';start.className='scene-record-start';start.textContent='启动';start.dataset.sceneManualStart='';wire(start,'scene-run-toast',`启动${name}`);originalSwitch.replaceWith(start);
+  }else if(originalSwitch){
+   const toggle=document.createElement('button');toggle.type='button';toggle.className='scene-record-switch';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label',`启用${name}`);toggle.setAttribute('aria-checked',String(record.enabled!==false));toggle.innerHTML='<span></span>';originalSwitch.replaceWith(toggle);
+   toggle.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const updated=sceneRecords().map(item=>item.id===record.id?{...item,enabled:item.enabled===false}:item);saveSceneData({scenes:updated});const enabled=updated.find(item=>item.id===record.id)?.enabled!==false;document.querySelectorAll('[data-scene-record]').forEach(copy=>{if(copy.dataset.sceneRecord===record.id)copy.querySelector('.scene-record-switch')?.setAttribute('aria-checked',String(enabled));});});
+  }
+  if(page.classList.contains('channel-toast-page')){unwire(card);card.querySelectorAll('[data-channel-route]').forEach(unwire);}list.append(card);
+ }
  for(const card of list.querySelectorAll('[data-scene-card="template"]')){const show=records.length===0;card.hidden=!show;card.style.display=show?'':'none';if(show)card.style.top=`${34+visible++*128}px`;}
  list.style.height=`${34+visible*128}px`;const content=page.querySelector('.scenes-content');if(content)content.style.minHeight=`${Math.max(812,484+34+visible*128+100)}px`;
  });
