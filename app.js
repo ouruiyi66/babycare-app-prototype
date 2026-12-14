@@ -35,14 +35,15 @@ const bindingArtwork={
  welcome:['cat-welcome-transparent.webp'],
  'monitor-detail':['monitor/d3b36a66034059ca.png','monitor/b0796944ae1a4f9d.svg','monitor/597570b2c1d5330a.svg','monitor/c971be58c916f883.svg','monitor/f237e55fefa33223.svg','monitor/eac3d3f7395e8379.svg','monitor/85152b32f85e8be4.svg']
 };
-const artworkReady=new Set(),artworkPending=new Map();let waitingRoute='';
+const artworkReady=new Set(),artworkPending=new Map();let waitingRoute='',artworkFallbackRoute='';
 function clearArtworkNotice(){document.getElementById('binding-artwork-notice')?.remove();}
 function waitForArtwork(next){
+ if(artworkFallbackRoute===next){artworkFallbackRoute='';clearArtworkNotice();return false;}
  const urls=(bindingArtwork[next]||[]).filter(file=>!artworkReady.has(file));if(!urls.length){clearArtworkNotice();return false;}
  if(waitingRoute===next)return true;waitingRoute=next;
  let notice=document.getElementById('binding-artwork-notice');if(!notice){notice=document.createElement('div');notice.id='binding-artwork-notice';notice.setAttribute('role','status');Object.assign(notice.style,{position:'absolute',zIndex:'800',bottom:'96px',left:'50%',transform:'translateX(-50%)',padding:'10px 16px',borderRadius:'18px',background:'rgba(45,45,45,.88)',color:'#fff',fontSize:'13px',whiteSpace:'nowrap'});document.querySelector('#phone').append(notice);}notice.textContent='正在准备页面…';
- const get=file=>{if(artworkReady.has(file))return Promise.resolve();if(artworkPending.has(file))return artworkPending.get(file);const task=new Promise((resolve,reject)=>{const img=new Image();const timer=setTimeout(()=>reject(new Error('timeout')),12000);img.onload=()=>{clearTimeout(timer);artworkReady.add(file);resolve()};img.onerror=()=>{clearTimeout(timer);reject(new Error('image unavailable'))};img.src='assets/'+file;}).finally(()=>artworkPending.delete(file));artworkPending.set(file,task);return task;};
- Promise.all(urls.map(get)).then(()=>{if(waitingRoute!==next)return;waitingRoute='';clearArtworkNotice();if(location.hash.slice(1)===next)render();}).catch(()=>{if(waitingRoute!==next)return;waitingRoute='';notice.textContent='图片加载失败，点击重试';notice.style.cursor='pointer';notice.onclick=()=>{notice.onclick=null;render()};});return true;
+ const get=file=>{if(artworkReady.has(file))return Promise.resolve();if(artworkPending.has(file))return artworkPending.get(file);const task=new Promise((resolve,reject)=>{const img=new Image();const timer=setTimeout(()=>reject(new Error('timeout')),4000);img.onload=()=>{clearTimeout(timer);artworkReady.add(file);resolve()};img.onerror=()=>{clearTimeout(timer);reject(new Error('image unavailable'))};img.src='assets/'+file;}).finally(()=>artworkPending.delete(file));artworkPending.set(file,task);return task;};
+ Promise.all(urls.map(get)).then(()=>{if(waitingRoute!==next)return;waitingRoute='';clearArtworkNotice();if(location.hash.slice(1)===next)render();}).catch(()=>{if(waitingRoute!==next)return;waitingRoute='';clearArtworkNotice();artworkFallbackRoute=next;if(location.hash.slice(1)===next)render();});return true;
 }
 function render(afterSeatExit=false){
   let requested=location.hash.slice(1)||'home';notePrototypeRoute(requested);
