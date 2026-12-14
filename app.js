@@ -5,7 +5,7 @@ import {mountAssistant,enterAssistantScreen,transitionAssistantScreens,syncAssis
 import {mountSeatDetails,enterSeatScreen,transitionSeatScreens} from './seat-details.js?v=buckle-motion-2';
 import {mountCatDetails,wireCatDetails} from './cat-details.js?v=lazy-images-1';
 import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=lossless-images-1';
-import {mountTabScreens} from './tabs.js?v=figma-scene-banner-1';
+import {mountTabScreens} from './tabs.js?v=scene-copy-restore-1';
 import {mountChannel,enterChannelScreen,resolveChannelRoute} from './channel.js?v=lazy-images-1';
 import {fitPhonePreview} from './preview-viewport.js?v=viewport-restore-1';
 import {mountMonitorPages,enterMonitorScreen} from './monitor-pages.js?v=lazy-images-1';
