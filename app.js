@@ -141,6 +141,9 @@ function render(afterSeatExit=false){
     page.animate([{translate:`${sign*24}px 0`,opacity:.84},{translate:'0 0',opacity:1}],options);
     if(ghost){const animation=ghost.animate([{translate:'0 0',opacity:1},{translate:`${-sign*12}px 0`,opacity:0}],options);animation.finished.catch(()=>{}).finally(()=>ghost.remove());}
   }
+  if(hasRendered && tabFrom!==route && !slide && bindingSteps.includes(route) && (bindingSteps.includes(tabFrom)||route==='found') && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    page.animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out'});
+  }
   if(hasRendered&&tabFrom!==route&&!afterSeatExit)animateOverlayEntry(page,route);
   hasRendered=true;
   if(route==='cat-entry'&&sessionStorage.getItem('babycare-test:cat-upgrade-seen')!=='1'){

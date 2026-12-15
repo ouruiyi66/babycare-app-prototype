@@ -932,7 +932,7 @@ function show(id){
 }
 function hot(id,cls,label,click){const b=document.createElement('button');b.className='hotspot '+cls;b.type='button';b.setAttribute('aria-label',label);b.addEventListener('click',click);$('#'+id).append(b);return b}
 function native(id,cls,placeholder,type){let i=document.createElement('input');i.className='native-field '+cls;i.placeholder=placeholder;i.type=type;i.inputMode=type==='tel'?'tel':'numeric';i.setAttribute('aria-label',placeholder);$('#'+id).append(i);return i}
-const mainURL='../index.html?v=dcf7b7274ac46d';
+const mainURL='../index.html?v=dc8c1b4083c7c8';
 let warmed=false;
 function warmApp(){
  if(warmed)return;warmed=true;
