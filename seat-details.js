@@ -73,7 +73,7 @@ function scene(frame,{overlay=false}={}){
   if(/Status Bar/.test(r.name)||r.visual&&r.b.height<=50&&/底部固定操作区|Frame 2053139518/.test(r.name))continue;
   const parent=elements.get(r.parent);if(!parent)continue;
   let a=assetMap.get(r.id);
-  if(r.id==='52:23911')a={file:'assets/seat-rotate-updated.svg',render:r.b};
+  if(r.id==='52:23911')a={file:'assets/seat-rotate-figma.svg',render:r.b};
   if(r.id==='52:23929')a={file:'assets/seat-recline-updated.svg',render:r.b};
   if(r.id==='I52:23672;2156:44232')a={file:'assets/seat-cancel-updated.svg',render:{...r.b,x:r.b.x-20,y:r.b.y-10,width:157,height:88}};
   if(['52:23942','52:23949'].includes(r.id))a={file:'assets/seat-source-switch.svg',render:r.b};
