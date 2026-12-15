@@ -212,10 +212,19 @@ export function transitionSeatScreens(from,to,swap){
  return true;
 }
 let timer=null,token=0;
+// Remove the dark semi-transparent fringe left by the source cutout on every tilt frame.
+function ensureTiltEdgeFilter(){
+ if(document.getElementById('seat-tilt-edge-cleanup'))return;
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('aria-hidden','true');svg.setAttribute('width','0');svg.setAttribute('height','0');
+ svg.style.position='absolute';svg.innerHTML='<filter id="seat-tilt-edge-cleanup" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="2" intercept="-0.75"/></feComponentTransfer></filter>';
+ document.body.append(svg);
+}
 const tiltFrames=new Map();function getTiltFrame(index){if(!tiltFrames.has(index)){const image=new Image();image.src=tiltSources[index]||`assets/seat-tilt-recline/${String(index+1).padStart(3,'0')}.png`;tiltFrames.set(index,image);}return tiltFrames.get(index);}
 let tiltMotion=0,tiltIndex=Math.max(0,Math.min(30,Number(readSeatControls().tiltIndex)||0));
 function paintTiltSelection(){const direction=readSeatControls().tiltDirection||'up';document.querySelectorAll('.seat-tilt-option').forEach(el=>{const active=el.dataset.tiltDirection===direction;el.classList.toggle('seat-tilt-selected',active);el.setAttribute('aria-pressed',String(active));});}
 function showTiltFrame(route,index){
+ ensureTiltEdgeFilter();
  const container=document.querySelector(`#${route} [data-name="产品主视觉"]`);if(!container)return;
  container.dataset.pendingTiltFrame=String(index);const frame=getTiltFrame(index);
  for(let offset=1;offset<=3;offset++){const next=index+offset;if(next<=30)getTiltFrame(next);}

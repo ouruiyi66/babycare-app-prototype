@@ -107,3 +107,5 @@
 #seat-detail [data-node-id="52:23885"]{left:0!important;background:#fff!important;border-radius:7px!important;overflow:hidden}
 #seat-detail [data-node-id="I52:23885;1823:44125"]{background:transparent!important}
 #seat-detail :is([data-node-id="I52:23885;1823:44123"],[data-node-id="I52:23885;1823:44128"]){display:none}
+
+.seat-page .seat-tilt-frame { filter: url(#seat-tilt-edge-cleanup); }
