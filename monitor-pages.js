@@ -475,6 +475,19 @@ export function mountMonitorPages(){
   target(fence, '101:73117', () => go('monitor-tracking'), '关闭围栏编辑');
   for (const route of ['monitor-music', 'monitor-music-playing', 'monitor-music-single', 'monitor-music-timer', 'monitor-music-timed']) {
     const page = phone.querySelector(`#${route}`);
+    // Keep the original vector geometry; the Figma pin slots need an explicit size.
+    const volumeLabel = [...page.querySelectorAll('p')].find(el => el.textContent.trim() === '75%');
+    const volumeIcon = volumeLabel?.parentElement?.querySelector('[data-name="icon_32px/看护器功能"]');
+    if (volumeIcon) {
+      const image = document.createElement('img');
+      image.src = artwork('assets/monitor-music-volume-figma.svg'); image.alt = '';
+      image.width = 24; image.height = 24; volumeIcon.replaceChildren(image);
+    }
+    page.querySelectorAll('[data-node-id="60:23495"]').forEach(icon => {
+      const image = document.createElement('img');
+      image.src = artwork('assets/monitor-music-pin-figma.svg'); image.alt = '';
+      image.width = 20; image.height = 20; icon.replaceChildren(image);
+    });
     const timerSource = document.createElement('div');
     timerSource.innerHTML = withIcons(templates['25:32486']).replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');
     const timerDialog = timerSource.querySelector('[data-node-id="99:66859"]')?.cloneNode(true);
