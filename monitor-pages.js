@@ -846,7 +846,7 @@ export function mountMonitorPages(){
     updateMonitorState({ selectedAlbumPhoto: null, albumReturn: 'monitor-album' }); go('monitor-album-item');
   }, '查看瞬间');
   const gridPhotos = albumPhotos(phone.querySelector('#monitor-album-grid'));
-  gridPhotos.forEach((photo, index) => {
+  gridPhotos.slice(0, 1).forEach((photo, index) => {
     photo.dataset.hotspot = ''; photo.setAttribute('role', 'button'); photo.tabIndex = 0;
     photo.setAttribute('aria-label', `查看照片 ${index + 1}`);
     const open = () => { updateMonitorState({ selectedAlbumPhoto: index, albumReturn: 'monitor-album-grid' }); go('monitor-album-item'); };
@@ -864,19 +864,6 @@ export function mountMonitorPages(){
   }
   const albumItem = phone.querySelector('#monitor-album-item');
   target(albumItem, '31:42429', () => showMonitorToast(albumItem, '已保存'), '下载瞬间');
-  let photoGesture = null;
-  albumItem.addEventListener('pointerdown', event => { photoGesture = { x: event.clientX, y: event.clientY }; });
-  albumItem.addEventListener('pointerup', event => {
-    if (!photoGesture) return;
-    const dx = event.clientX - photoGesture.x, dy = event.clientY - photoGesture.y;
-    photoGesture = null;
-    const state = readMonitorState();
-    if (!Number.isInteger(state.selectedAlbumPhoto) || Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return;
-    const available = gridPhotos.map((_, index) => index).filter(index => !state.deletedPhotos.includes(index));
-    const current = available.indexOf(state.selectedAlbumPhoto);
-    const next = Math.min(available.length - 1, Math.max(0, current + (dx < 0 ? 1 : -1)));
-    if (available[next] !== undefined) { updateMonitorState({ selectedAlbumPhoto: available[next] }); refreshMonitorScreen('monitor-album-item'); }
-  });
   const albumList=phone.querySelector('#monitor-album'), albumGrid=phone.querySelector('#monitor-album-grid');
   for (const [page, selector, route] of [[albumList,'I100:69413;7900:200654','monitor-album-grid'],[albumGrid,'I100:69677;7900:200654','monitor-album']]) {
     const group=page.querySelector(`[data-node-id="${selector}"]`), icon=group?.firstElementChild;
@@ -1024,7 +1011,7 @@ export function mountMonitorPages(){
   }
   for (const [route, fallback] of Object.entries({
     'monitor-events': 'monitor-detail', 'monitor-events-collapsed': 'monitor-detail', 'monitor-report': 'monitor-detail',
-    'monitor-album': 'monitor-detail', 'monitor-album-grid': 'monitor-album',
+    'monitor-album': 'monitor-detail', 'monitor-album-grid': 'monitor-album', 'monitor-album-manage': 'monitor-album-grid',
     'monitor-settings': 'monitor-detail', 'monitor-ai-care': 'monitor-settings',
     'monitor-tracking': 'monitor-ai-care', 'monitor-event-date': 'monitor-detail',
     'monitor-event-filter': 'monitor-detail', 'monitor-album-date': 'monitor-album',
@@ -1149,7 +1136,7 @@ export function refreshMonitorScreen(route) {
     const photos = albumPhotos(page);
     photos.forEach((photo, index) => {
       photo.hidden = state.deletedPhotos.includes(index);
-      photo.setAttribute('aria-pressed', state.selectedPhotos.includes(index) ? 'true' : 'false');
+      if (route === 'monitor-album-manage') photo.setAttribute('aria-pressed', state.selectedPhotos.includes(index) ? 'true' : 'false');
       const badge = photo.querySelector('[data-monitor-selection]');
       if (badge) {
         const order = state.selectedPhotos.indexOf(index);
