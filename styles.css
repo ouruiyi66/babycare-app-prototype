@@ -58,3 +58,6 @@
 #home .device-card{backface-visibility:hidden}
 
 .scene-task-guide .first-device-guide-content{position:relative;z-index:1}
+
+/* Hide the prototype's simulated system chrome on every screen size. */
+#phone .status-bar,#phone .home-indicator,#phone [data-name*="Status Bar"],#phone [data-name*="Home Indicator"]{display:none!important}

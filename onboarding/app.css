@@ -39,3 +39,6 @@ html,body{margin:0;height:100%;background:#e8e8e8;font-family:-apple-system,Blin
 @keyframes verification-mask-in{from{opacity:0}to{opacity:1}}
 @keyframes verification-alert-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#modal:not([hidden]),#modal:not([hidden]) .alert{animation:none}}
+
+/* The device supplies its own status and gesture indicators. */
+[data-name*="Status Bar"],[data-name*="Home Indicator"],.status-bar,.home-indicator{display:none!important}
