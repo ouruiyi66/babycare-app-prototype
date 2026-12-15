@@ -45,3 +45,5 @@
 .cat-head-guide-skip{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:120px;border:0;background:none;color:#fffc;font:400 14px/1.5 "PingFang SC",sans-serif;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.cat-head-guide{animation:none}}
 .cat-head-guide-spot img{display:block;width:68px;height:90px}
+/* The selected pill remains 32px wide while occupying the same 24px grid slot. */
+#cat-calendar[data-selected-day="5"] [data-node-id="32:2854"]{margin-inline:-4px}
