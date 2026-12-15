@@ -182,21 +182,20 @@
 /* Exact 32px control artwork exported from the monitor detail design. */
 #monitor-detail [id="node-1_4245"],
 #monitor-detail [id="node-1_4258"],
-#monitor-detail [id="node-1_4272"],
 #monitor-detail [id="node-1_4306"],
 #monitor-detail [id="node-1_4302"],
 #monitor-detail [data-node-id="1:4910"] { background-position:center; background-size:32px 32px; background-repeat:no-repeat; }
 #monitor-detail [id="node-1_4245"] { background-image:url('assets/monitor-figma-power.svg'); }
 #monitor-detail [id="node-1_4258"] { background-image:url('assets/monitor-figma-sound.svg'); }
-#monitor-detail [id="node-1_4272"] { background-image:url('assets/monitor-figma-4k.svg'); }
+.monitor-page :is([id="node-1_4272"], [id="node-68_32008"], [data-node-id="I97:40995;7798:137458"]) { background: url('assets/monitor-figma-4k.svg') center / 32px 32px no-repeat; }
 #monitor-detail [id="node-1_4306"] { background-image:url('assets/monitor-figma-mirror.svg'); }
 #monitor-detail [id="node-1_4302"] { background-image:url('assets/monitor-figma-fullscreen.svg'); }
 #monitor-detail [data-node-id="1:4910"] { background-image:url('assets/monitor-figma-microphone.svg'); }
 #monitor-detail [id="node-1_4245"] > *,
 #monitor-detail [id="node-1_4258"] > *,
-#monitor-detail [id="node-1_4272"] > *,
 #monitor-detail [id="node-1_4306"] > *,
 #monitor-detail [data-node-id="1:4910"] > * { visibility:hidden; }
+.monitor-page :is([id="node-1_4272"], [id="node-68_32008"], [data-node-id="I97:40995;7798:137458"]) > * { visibility:hidden; }
 
 /* Keep the fence event image visible while its replay is paused. */
 .monitor-fence-paused-picture { pointer-events:none; z-index:3; }
