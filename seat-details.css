@@ -48,10 +48,11 @@
 /* Hide the legacy result-page product overlay; the last animation frame is the final image. */
 #seat-tilt-set [data-node-id="52:23839"] { display: none !important; }
 .seat-page .seat-tilt-frame { left: 12.5px; top: -97.1px; width: 350px; }
+.seat-page .seat-tilt-entry-still { visibility: hidden; }
 .seat-tilt-option { background: #fff!important; transition: background-color .2s ease; }
-.seat-tilt-option.seat-tilt-selected { background: #2f2f2f!important; }
-.seat-tilt-option.seat-tilt-selected p { color: #fff!important; }
-.seat-tilt-option.seat-tilt-selected img { filter: brightness(0) invert(1); }
+.seat-tilt-option:active { background: #2f2f2f!important; }
+.seat-tilt-option:active p { color: #fff!important; }
+.seat-tilt-option:active img { filter: brightness(0) invert(1); }
 .seat-settings-page { background:#f7f7f7; }
 .seat-settings-header { position:absolute; top:44px; left:0; width:375px; height:44px; z-index:10; display:flex; align-items:center; justify-content:center; background:#f7f7f7; font-size:16px; }
 .seat-settings-header button { position:absolute; left:16px; top:10px; width:24px; height:24px; }

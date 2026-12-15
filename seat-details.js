@@ -148,7 +148,7 @@ export function mountSeatDetails(){
   if(frame.id==='52:23551'||frame.id==='52:23567'){const key=frame.id==='52:23551'?'climate':'balance';const id=frame.id==='52:23551'?'I52:23556;4865:175957':'I52:23572;4865:175957';const row=frame.rows.find(item=>item.id===id);built.elements.get(id)?.remove();addSeatSwitch(built.root,row,key,frame);}
   setupSeatLevels(frame,built,page);setupSeatDirections(frame,built,page);
   const tiltButtons={'52:23762':['52:23766','52:23767'],'52:23793':['52:23797','52:23798'],'52:23824':['52:23828','52:23829']}[frame.id];
-  if(tiltButtons)tiltButtons.forEach((id,index)=>{const el=built.elements.get(id);if(!el)return;delete el.dataset.seatRoute;el.classList.add('seat-action','seat-tilt-option');el.dataset.tiltDirection=index?'down':'up';el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',index?'下倾':'上倾');const activate=event=>{event.stopPropagation();writeSeatControls({tiltDirection:el.dataset.tiltDirection});paintTiltSelection();animateSeatTilt(page.id,index?30:0);};el.addEventListener('click',activate);el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activate(event);}});});
+  if(tiltButtons)tiltButtons.forEach((id,index)=>{const el=built.elements.get(id);if(!el)return;delete el.dataset.seatRoute;el.classList.add('seat-action','seat-tilt-option');el.dataset.tiltDirection=index?'down':'up';el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',index?'下倾':'上倾');const activate=event=>{event.stopPropagation();animateSeatTilt(page.id,index?0:30);};el.addEventListener('click',activate);el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activate(event);}});});
   if(frame.id==='52:23637'){const dim=built.elements.get('52:23664');const modal=built.elements.get('52:23665');for(const child of built.root.children){if(child!==dim&&child!==modal)child.inert=true;}modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');}
   const indicator=document.createElement('div');indicator.className='home-indicator seat-indicator';page.append(indicator);fragment.append(page);
  }
@@ -185,7 +185,7 @@ export function mountSeatDetails(){
 // The shared router waits for a short exit sequence, swaps live pages, then reveals
 // the destination in order. Background and shared title stay stable.
 const controlRoutes=new Set(['seat-vent','seat-vent-on','seat-heat','seat-heat-on','seat-rotate','seat-rotate-set','seat-tilt','seat-tilting','seat-tilt-set']);
-let motionToken=0,motionTarget=null,routeAnimations=[];
+let motionToken=0,motionTarget=null,routeAnimations=[],tiltEntryUrl=null;
 function motionParts(route){
  const page=document.getElementById(route),bounds=document.querySelector('#phone').getBoundingClientRect();
  return [...page.querySelector('.seat-canvas').children].filter(el=>{
@@ -193,7 +193,7 @@ function motionParts(route){
   return !el.classList.contains('seat-return-area')&&!/背景|顶部导航/.test(name)&&b.bottom>bounds.top+44&&b.top<bounds.bottom&&b.width>0&&b.height>0&&(el.querySelector('p')||name==='产品主视觉'||b.width>180&&b.height>100&&el.querySelector('img'));
  }).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
 }
-function clearRouteMotion(){routeAnimations.forEach(a=>a.cancel());routeAnimations=[];motionTarget=null;const phone=document.querySelector('#phone');phone.classList.remove('seat-transitioning');delete phone.dataset.seatMotion;phone.removeAttribute('aria-busy');}
+function clearRouteMotion(){routeAnimations.forEach(a=>a.cancel());routeAnimations=[];document.querySelectorAll('.seat-tilt-entry-frame').forEach(el=>el.remove());document.querySelectorAll('.seat-tilt-entry-still').forEach(el=>el.classList.remove('seat-tilt-entry-still'));if(tiltEntryUrl){URL.revokeObjectURL(tiltEntryUrl);tiltEntryUrl=null;}motionTarget=null;const phone=document.querySelector('#phone');phone.classList.remove('seat-transitioning');delete phone.dataset.seatMotion;phone.removeAttribute('aria-busy');}
 export function transitionSeatScreens(from,to,swap){
  if(motionTarget&&motionTarget!==to){++motionToken;clearRouteMotion();}
  const eligible=(from==='seat-detail'&&controlRoutes.has(to))||(to==='seat-detail'&&controlRoutes.has(from));
@@ -206,7 +206,25 @@ export function transitionSeatScreens(from,to,swap){
    const opacity=Number(getComputedStyle(el).opacity);const animation=el.animate(wholePage?[{opacity:enter?0:opacity},{opacity:enter?opacity:0}]:enter?[{opacity:0,transform:'translateY(8px)'},{opacity,transform:'translateY(0)'}]:[{opacity,transform:'translateY(0)'},{opacity:0,transform:'translateY(-6px)'}],{duration:wholePage?340:enter?360:240,delay:wholePage?0:i*60,easing:enter?'cubic-bezier(.2,.65,.3,1)':'ease-in',fill:'both'});routeAnimations.push(animation);return animation;
   });await Promise.all(animations.map(a=>a.finished.catch(()=>{})));
  };
- (async()=>{try{await fade(from,false);if(current!==motionToken||location.hash.slice(1)!==to)return;swap();phone.dataset.seatMotion='entering';await fade(to,true);}finally{if(current===motionToken)clearRouteMotion();}})();
+ (async()=>{try{
+  if(from==='seat-detail'&&to==='seat-tilt'){
+   // Decode the still frame before swapping so it cannot replace the transition image.
+   const [response]=await Promise.all([fetch('assets/seat-tilt-entry.webp'),getTiltFrame(tiltIndex).decode()]);
+   if(!response.ok)throw new Error('Seat entry animation unavailable');
+   const blob=await response.blob();if(current!==motionToken||location.hash.slice(1)!==to)return;
+   swap();phone.dataset.seatMotion='entering';
+   const product=document.querySelector('#seat-tilt [data-name="产品主视觉"]');
+   if(!product)throw new Error('Seat artwork unavailable');
+   const still=product.querySelector('.seat-tilt-frame');still?.classList.add('seat-tilt-entry-still');
+   tiltEntryUrl=URL.createObjectURL(blob);const image=document.createElement('img');image.className='seat-tilt-frame seat-tilt-entry-frame';image.alt='';image.src=tiltEntryUrl;product.append(image);
+   const controls=motionParts(to).filter(el=>el!==product&&!el.contains(product));
+   for(const el of controls){const opacity=Number(getComputedStyle(el).opacity);routeAnimations.push(el.animate([{opacity:0},{opacity:0,offset:.7},{opacity}],{duration:1100,fill:'both',easing:'ease-out'}));}
+   await new Promise(resolve=>setTimeout(resolve,935));
+   if(current!==motionToken)return;
+   still?.classList.remove('seat-tilt-entry-still');const dissolve=image.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'});routeAnimations.push(dissolve);await dissolve.finished.catch(()=>{});
+   await Promise.all(routeAnimations.map(a=>a.finished.catch(()=>{})));
+  }else{await fade(from,false);if(current!==motionToken||location.hash.slice(1)!==to)return;swap();phone.dataset.seatMotion='entering';await fade(to,true);}
+ }catch(error){console.warn('Seat transition failed:',error);if(current===motionToken&&location.hash.slice(1)===to&&document.getElementById(to).hidden)swap();}finally{if(current===motionToken)clearRouteMotion();}})();
  return true;
 }
 let timer=null,token=0;
@@ -220,7 +238,7 @@ function ensureTiltEdgeFilter(){
 }
 const tiltFrames=new Map();function getTiltFrame(index){if(!tiltFrames.has(index)){const image=new Image();image.src=tiltSources[index]||`assets/seat-tilt-recline/${String(index+1).padStart(3,'0')}.png`;tiltFrames.set(index,image);}return tiltFrames.get(index);}
 let tiltMotion=0,tiltIndex=Math.max(0,Math.min(30,Number(readSeatControls().tiltIndex)||0));
-function paintTiltSelection(){const direction=readSeatControls().tiltDirection||'up';document.querySelectorAll('.seat-tilt-option').forEach(el=>{const active=el.dataset.tiltDirection===direction;el.classList.toggle('seat-tilt-selected',active);el.setAttribute('aria-pressed',String(active));});}
+function paintTiltSelection(){document.querySelectorAll('.seat-tilt-option').forEach(el=>{el.classList.remove('seat-tilt-selected');el.removeAttribute('aria-pressed');});}
 function showTiltFrame(route,index){
  ensureTiltEdgeFilter();
  const container=document.querySelector(`#${route} [data-name="产品主视觉"]`);if(!container)return;
