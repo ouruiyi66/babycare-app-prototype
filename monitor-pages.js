@@ -222,7 +222,7 @@ export function mountMonitorPages(){
   };
   loopIcons = {
     list: phone.querySelector('#monitor-music [data-node-id="97:62972"]')?.innerHTML,
-    single: phone.querySelector('#monitor-music-single [data-node-id="97:65964"]')?.innerHTML,
+    single: `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="13.8203" cy="6.18359" r="3.5" fill="#666666"/><path d="M4.24609 10.1576C4.24609 8.31039 4.24609 6.82422 7.24609 6.82422H9.13734" stroke-width="1.2" stroke-linejoin="round" stroke="#666666"/><path d="M5.75391 13.1773H12.7539C15.1619 13.1773 15.6371 12.2198 15.7309 10.8867" stroke-width="1.2" stroke-linejoin="round" stroke="#666666"/><path d="M6.96354 14.8451L5.29688 13.1784L6.96354 11.5117" stroke-width="1.2" stroke-linejoin="round" stroke="#666666"/><path d="M13.7098 8.15625V4.79625L12.6778 5.22225L12.4258 4.53225L13.8778 3.95625H14.4958V8.15625H13.7098Z" fill="white"/></svg>`,
   };
   // Preserve the fence-event picture when playback enters the paused screen.
   const fenceSource = phone.querySelector('#monitor-event-next [data-node-id="97:59286"]');
@@ -554,10 +554,10 @@ export function mountMonitorPages(){
       element.dataset.musicIndex = String(index);
       const row = element.closest('[data-name="Component 37"]') || element.parentElement?.parentElement;
       if (!row || row.dataset.musicBound) return;
-      row.dataset.musicBound = 'true'; row.dataset.hotspot = ''; row.setAttribute('role', 'button'); row.tabIndex = 0;
-      const select = event => { event?.stopPropagation(); updateMonitorState({ musicTrack: index, musicPlaying: true, musicStarted: true }); refreshMonitorScreen(route); };
-      row.addEventListener('click', select);
-      row.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(); } });
+      row.dataset.musicBound = 'true';
+      row.querySelectorAll('[data-hotspot], [role="button"], a, button').forEach(control => {
+        control.removeAttribute('data-hotspot'); control.removeAttribute('role'); control.removeAttribute('tabindex');
+      });
     });
   }
   const timerOptions = phone.querySelector('#monitor-music-timer-options');
