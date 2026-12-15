@@ -176,7 +176,7 @@ addEventListener('hashchange',render);
 const dashboardMonitor=document.querySelector('#dashboard .monitor-card');dashboardMonitor.dataset.hotspot='';dashboardMonitor.setAttribute('role','button');dashboardMonitor.setAttribute('aria-label','查看智能婴儿看护器');dashboardMonitor.tabIndex=0;dashboardMonitor.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dashboardMonitor.click();}});dashboardMonitor.addEventListener('click',()=>{const state=readMonitorState();location.hash=state.sleeping?'monitor-sleep':'monitor-detail';});
 const catCard=document.querySelector('#dashboard .overview-cat');
 catCard.dataset.hotspot='';catCard.tabIndex=0;catCard.setAttribute('role','button');catCard.setAttribute('aria-label','打开AI玩具猫详情');
-catCard.onclick=()=>{location.hash='cat-entry'};catCard.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();catCard.click()}};
+catCard.onclick=()=>{sessionStorage.removeItem('babycare-test:cat-entry-return');location.hash='cat-entry'};catCard.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();catCard.click()}};
 const dashboardSeat=document.querySelector('#dashboard .overview-seat');dashboardSeat.dataset.hotspot='';dashboardSeat.setAttribute('role','button');dashboardSeat.setAttribute('aria-label','打开儿童安全汽座详情');dashboardSeat.tabIndex=0;dashboardSeat.addEventListener('click',()=>{location.hash='seat-detail';});dashboardSeat.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();dashboardSeat.click();}});
 document.querySelector('.close').onclick=()=>{location.hash=aiReturn;};
 document.querySelector('.back').onclick=()=>{location.hash='home';};

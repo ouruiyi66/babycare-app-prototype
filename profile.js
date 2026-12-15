@@ -37,10 +37,15 @@ export function mountProfile(){
   layout(page,root,spec);
   page.querySelectorAll('.profile-pinned-header [data-name="icon_24px/箭头"]').forEach(arrow=>{const image=arrow.querySelector('img');if(image)image.src='assets/dfd2c.svg';arrow.style.transform='scaleX(-1)';if(arrow.parentElement?.classList.contains('-scale-y-100'))arrow.parentElement.style.transform='none';});
   for(const link of spec.links){if(isHome&&link.id.startsWith('I169:63200;'))continue;const dest=link.reactions.flatMap(r=>r.actions||[r.action]).find(a=>a?.destinationId)?.destinationId,route=routeFor(dest);if(!route)continue;let target=node(page,link.id);if(!target&&link.name==='page_textarea')target=node(page,'52:26152');if(!target){target=document.createElement('div');target.className='profile-hit';Object.assign(target.style,{left:link.b.x-spec.b.x+'px',top:link.b.y-spec.b.y+'px',width:link.b.width+'px',height:link.b.height+'px'});page.append(target);}const targetSpec=byId.get(dest);wire(target,route,link.name==='page_textarea'?'填写详细描述':targetSpec?.name||'返回');}
+  if(spec.id==='169:63523'){
+   for(const id of ['169:63525','169:63554']){
+    const card=node(page,id);if(card)wire(card,'cat-entry','打开智能玩具猫详情');
+   }
+  }
   if(spec.id===catId){page.dataset.readonly='true';page.querySelectorAll('a:not([data-profile-route]),button:not([data-profile-route]),input,textarea').forEach(el=>{el.removeAttribute('href');el.removeAttribute('tabindex');el.setAttribute('aria-disabled','true');});}
   if(!isHome)document.querySelector('.status-bar').before(page);
  }
- const phone=document.querySelector('#phone');phone.addEventListener('click',e=>{const el=e.target.closest('[data-profile-route]');if(!el||e.defaultPrevented||el.closest('[inert]')||el.getAttribute('aria-disabled')==='true')return;location.hash=el.dataset.profileRoute;});phone.addEventListener('keydown',e=>{if([' ','Enter'].includes(e.key)&&e.target.matches('[data-profile-route]')){e.preventDefault();e.target.click();}});
+ const phone=document.querySelector('#phone');phone.addEventListener('click',e=>{const el=e.target.closest('[data-profile-route]');if(!el||e.defaultPrevented||el.closest('[inert]')||el.getAttribute('aria-disabled')==='true')return;if(el.dataset.profileRoute==='cat-entry')sessionStorage.setItem('babycare-test:cat-entry-return','profile-63523');location.hash=el.dataset.profileRoute;});phone.addEventListener('keydown',e=>{if([' ','Enter'].includes(e.key)&&e.target.matches('[data-profile-route]')){e.preventDefault();e.target.click();}});
 }
 export function enterProfile(route){if(!route.startsWith('profile-')||route==='profile-empty')return;const page=document.getElementById(route);if(!page)return;page.querySelector('.profile-scroll')?.scrollTo(0,0);}
 
