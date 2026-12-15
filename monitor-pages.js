@@ -110,6 +110,24 @@ function buildPage(route,[source,label]){
     const scroll = document.createElement('div');
     scroll.className = 'monitor-scroll';
     scroll.innerHTML = withIcons(templates[source]).replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');
+    if (route === 'monitor-report') {
+      // Preserve the design's outlined number glyphs and small chart artwork.
+      for (const [id, src, label, width, height] of [
+        ['95:36685', 'assets/monitor-report-total-figma.svg', '12 时 40 分，比近 7 天平均多 25 分钟', 230, 42],
+        ['95:36719', 'assets/monitor-report-night-figma.svg', '共睡 9 小时 20 分', 88, 16],
+        ['95:36748', 'assets/monitor-report-day-figma.svg', '共睡 3 小时 20 分', 87, 16],
+        ['95:36729', 'assets/monitor-report-sun-figma.svg', '', 24, 24],
+        ['95:36824', 'assets/monitor-report-marker-figma.svg', '', 8, 8],
+      ]) {
+        const node = scroll.querySelector(`[data-node-id="${id}"]`);
+        if (!node) continue;
+        const image = document.createElement('img');
+        image.src = artwork(src); image.alt = label; image.width = width; image.height = height;
+        image.style.display = 'block'; image.style.flex = 'none';
+        if (id === '95:36719' || id === '95:36748') node.style.height = '27px';
+        node.replaceChildren(image);
+      }
+    }
     scroll.querySelectorAll('[id="node-1_4302"]').forEach(icon => {
       const corner = document.createElement('img');
       corner.className = 'monitor-fullscreen-corner';
