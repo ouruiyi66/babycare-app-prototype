@@ -77,7 +77,8 @@ function applyCatArt(content){
   [['32:2257','32:2394'],290.4063,465.089,'摇尾巴',3],
   [['32:2260','32:2397'],211.9219,597,'···',null],
  ];
- for(const [ids,x,y,label,icon] of bubbles)for(const id of ids){const el=node(content,id);if(!el)continue;
+ for(const [index,[ids,x,y,label,icon]] of bubbles.entries())for(const id of ids){const el=node(content,id);if(!el)continue;
+  el.classList.add('cat-bubble-float');el.style.animationDelay=`${-index*.7}s`;
   Object.assign(el.style,{left:`${x}px`,top:`${y}px`,width:'68px',height:'90px',filter:'drop-shadow(0 4px 12px #d9d2c24d)'});
   const bg=document.createElement('img');bg.src=artwork('assets/cat-bubble-0.svg');bg.alt='';Object.assign(bg.style,{position:'absolute',inset:'0',width:'68px',height:'90px',pointerEvents:'none'});
   const body=document.createElement('div');Object.assign(body.style,{position:'absolute',left:'16px',top:'22px',width:'36px',display:'flex',flexDirection:'column',alignItems:'center',gap:'8px'});

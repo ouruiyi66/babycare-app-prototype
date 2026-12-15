@@ -24,3 +24,8 @@
 #cat-calendar [data-node-id="32:2853"]{background:transparent!important}
 
 .cat-bubble-transition{transition:opacity 360ms ease}.cat-bubble-transition.cat-bubble-faded{opacity:0!important;pointer-events:none!important}@media (prefers-reduced-motion:reduce){.cat-bubble-transition{transition:none}}
+
+/* Gently float the action bubbles while keeping their touch areas aligned. */
+.cat-bubble-float{animation:cat-bubble-float 4.8s ease-in-out infinite}
+@keyframes cat-bubble-float{0%,100%{translate:0 0}50%{translate:0 -3px}}
+@media (prefers-reduced-motion:reduce){.cat-bubble-float{animation:none}}
