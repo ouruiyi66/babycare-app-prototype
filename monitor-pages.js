@@ -607,6 +607,47 @@ export function mountMonitorPages(){
     target(page, guideButtons[i - 1], i >= 4 ? endGuide : () => go(`monitor-guide-${i + 1}`), i === 4 ? '我知道啦' : '下一步');
   }
   const events = phone.querySelector('#monitor-events');
+  // The overview uses still images as a replay preview; only the timeline moves.
+  const eventRows = ['97:45061', '97:45068', '97:45075'].map(id => events.querySelector(`[data-node-id="${id}"]`));
+  const imageSlot = events.querySelector('[data-node-id="I97:45057;6372:251318"]');
+  const replayPicture = document.createElement('img');
+  replayPicture.className = 'monitor-overview-event-picture'; replayPicture.alt = ''; replayPicture.hidden = true;
+  imageSlot?.append(replayPicture);
+  const playControl = events.querySelector('[data-node-id="I97:45086;173:20683"]');
+  const playIcon = playControl?.querySelector('[id="node-23_13425"]');
+  const originalPlayIcon = playIcon?.innerHTML;
+  const timeline = events.querySelector('[data-node-id="I97:45086;7247:47704"]');
+  const movingTimeline = timeline ? [...timeline.querySelectorAll('[data-node-id]')].filter(node => /;173:206(27|60|61|62|63|64|65|66|67|69)$|;7247:48558$|;7988:112273$/.test(node.dataset.nodeId)) : [];
+  let overviewPlaying = false, overviewPosition = 0, overviewTick = 0, overviewLast = 0, overviewEvent = 0;
+  const paintOverview = () => {
+    if (playIcon) playIcon.innerHTML = overviewPlaying ? '<svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M11 8v16M21 8v16" stroke="#111" stroke-width="4" stroke-linecap="round"/></svg>' : originalPlayIcon;
+    if (playControl) playControl.setAttribute('aria-label', overviewPlaying ? '暂停' : '播放');
+    movingTimeline.forEach(node => { node.style.translate = `${-overviewPosition}px 0`; });
+    eventRows.forEach((row, index) => { if (row?.parentElement) row.parentElement.style.border = index === overviewEvent ? '1px solid #e1004240' : '1px solid transparent'; });
+  };
+  const tickOverview = now => {
+    if (!overviewPlaying || location.hash !== '#monitor-events') { overviewLast = 0; return; }
+    if (overviewLast) overviewPosition = (overviewPosition + Math.min(now - overviewLast, 100) * .012) % 240;
+    overviewLast = now;
+    movingTimeline.forEach(node => { node.style.translate = `${-overviewPosition}px 0`; });
+    overviewTick = requestAnimationFrame(tickOverview);
+  };
+  const setOverviewPlaying = playing => {
+    overviewPlaying = playing; overviewLast = 0; cancelAnimationFrame(overviewTick); paintOverview();
+    if (playing) overviewTick = requestAnimationFrame(tickOverview);
+  };
+  const selectOverviewEvent = index => {
+    if (readMonitorState().deletedEvents.includes(index)) return;
+    overviewEvent = index; overviewPosition = index * 24;
+    const image = eventRows[index]?.querySelector('img');
+    if (image) { replayPicture.src = image.src; replayPicture.hidden = false; }
+    updateMonitorState({ selectedEvent: index });
+    setOverviewPlaying(true);
+  };
+  events.stopOverviewPlayback = () => setOverviewPlaying(false);
+  target(events, 'I97:45086;173:20683', () => setOverviewPlaying(!overviewPlaying), '播放');
+  target(events, 'node-23_13421', () => selectOverviewEvent((overviewEvent === null ? 0 : (overviewEvent + 2) % 3)), '上一条');
+  target(events, 'node-23_13451', () => selectOverviewEvent((overviewEvent === null ? 0 : (overviewEvent + 1) % 3)), '下一条');
   target(events, '97:45048', () => go('monitor-event-date'), '选择日期');
   target(events, '97:45053', () => go('monitor-event-filter'), '筛选动态');
   const calendar = phone.querySelector('#monitor-event-date');
@@ -698,8 +739,8 @@ export function mountMonitorPages(){
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(); }
     });
   });
-  for (const [index, id, label] of [[0, '97:45061', '宝宝哭闹'], [1, '97:45068', '靠近围栏'], [2, '97:45075', '宝宝醒来']]) {
-    target(events, id, () => startReplay(index), `播放${label}事件`);
+  for (const [index, id, label] of [[0, '97:45060', '宝宝哭闹'], [1, '97:45067', '靠近围栏'], [2, '97:45074', '宝宝醒来']]) {
+    target(events, id, () => selectOverviewEvent(index), `播放${label}事件`);
   }
   for (const [index, id] of ['97:45066', '97:45073', '97:45084'].entries()) {
     target(events, id, () => { updateMonitorState({ selectedEvent: index }); go('monitor-event-more'); }, '更多操作');
@@ -985,10 +1026,10 @@ export function mountMonitorPages(){
     'monitor-events': 'monitor-detail', 'monitor-events-collapsed': 'monitor-detail', 'monitor-report': 'monitor-detail',
     'monitor-album': 'monitor-detail', 'monitor-album-grid': 'monitor-album',
     'monitor-settings': 'monitor-detail', 'monitor-ai-care': 'monitor-settings',
-    'monitor-tracking': 'monitor-ai-care', 'monitor-event-date': 'monitor-events',
-    'monitor-event-filter': 'monitor-events', 'monitor-album-date': 'monitor-album',
-    'monitor-event-playing': 'monitor-events', 'monitor-event-ended': 'monitor-events',
-    'monitor-event-next': 'monitor-events', 'monitor-album-item': 'monitor-album',
+    'monitor-tracking': 'monitor-ai-care', 'monitor-event-date': 'monitor-detail',
+    'monitor-event-filter': 'monitor-detail', 'monitor-album-date': 'monitor-album',
+    'monitor-event-playing': 'monitor-detail', 'monitor-event-ended': 'monitor-detail',
+    'monitor-event-next': 'monitor-detail', 'monitor-album-item': 'monitor-album',
     'monitor-music': 'monitor-detail', 'monitor-music-playing': 'monitor-detail',
     'monitor-music-single': 'monitor-detail', 'monitor-music-timer': 'monitor-detail',
     'monitor-music-timed': 'monitor-detail',
@@ -1205,6 +1246,7 @@ export function refreshMonitorScreen(route) {
 export function enterMonitorScreen(route) {
   clearTimeout(monitorTimer);
   cancelAnimationFrame(replayAnimation);
+  if (route !== 'monitor-events') pages.get('monitor-events')?.stopOverviewPlayback?.();
   document.querySelectorAll('.monitor-timer-dialog').forEach(dialog => { dialog.hidden = true; });
   document.querySelectorAll('.monitor-replay-video').forEach(video => video.pause());
   if (!route.startsWith('monitor-')) return;

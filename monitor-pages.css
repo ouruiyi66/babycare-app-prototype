@@ -251,3 +251,11 @@
 
 /* The report notice is static; do not display the decorative scroll thumb. */
 #monitor-report-info [data-node-id="97:60406"]{display:none!important}
+
+/* Keep replay controls in place while the event list scrolls independently. */
+#monitor-events .monitor-scroll { overflow: hidden; }
+#monitor-events [data-node-id="97:45273"] { height: 100% !important; }
+#monitor-events [data-node-id="97:45059"] { bottom: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 20px; }
+#monitor-events [data-node-id="97:45059"]::-webkit-scrollbar { display: none; }
+#monitor-events .monitor-overview-event-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#monitor-events .monitor-overview-event-picture[hidden] { display: none; }
