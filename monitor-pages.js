@@ -416,6 +416,37 @@ export function mountMonitorPages(){
     controlPad.addEventListener('keyup', event => { if (event.key.startsWith('Arrow')) restore(); });
     controlPad.addEventListener('blur', restore);
   }
+  // The fullscreen canvas is rotated 90 degrees in the portrait prototype.
+  const fullscreenPad = phone.querySelector('#monitor-fullscreen [data-node-id="96:39508"]');
+  if (fullscreenPad) {
+    fullscreenPad.dataset.hotspot = '';
+    fullscreenPad.setAttribute('role', 'group');
+    fullscreenPad.setAttribute('aria-label', '方向控制，使用方向键操作');
+    fullscreenPad.tabIndex = 0;
+    const clear = () => { delete fullscreenPad.dataset.pressedDirection; };
+    const press = event => {
+      const box = fullscreenPad.getBoundingClientRect();
+      const dx = event.clientX - (box.left + box.width / 2);
+      const dy = event.clientY - (box.top + box.height / 2);
+      const x = dy, y = -dx;
+      fullscreenPad.dataset.pressedDirection = Math.abs(x) > Math.abs(y)
+        ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
+    };
+    fullscreenPad.addEventListener('pointerdown', event => {
+      if (event.button !== 0 && event.pointerType === 'mouse') return;
+      event.preventDefault(); press(event); fullscreenPad.setPointerCapture(event.pointerId);
+    });
+    fullscreenPad.addEventListener('pointermove', event => { if (fullscreenPad.hasPointerCapture(event.pointerId)) press(event); });
+    fullscreenPad.addEventListener('pointerup', clear);
+    fullscreenPad.addEventListener('pointercancel', clear);
+    fullscreenPad.addEventListener('lostpointercapture', clear);
+    fullscreenPad.addEventListener('blur', clear);
+    fullscreenPad.addEventListener('keydown', event => {
+      const direction = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[event.key];
+      if (direction) { event.preventDefault(); fullscreenPad.dataset.pressedDirection = direction; }
+    });
+    fullscreenPad.addEventListener('keyup', event => { if (event.key.startsWith('Arrow')) clear(); });
+  }
   textTarget(phone.querySelector('#monitor-fence'), '保存', () => go('monitor-tracking'));
   const fence = phone.querySelector('#monitor-fence');
   const fenceSave = fence.querySelector('[data-node-id="101:73120"]');
