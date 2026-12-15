@@ -279,3 +279,10 @@
   white-space: nowrap;
 }
 #monitor-album [data-name="时间"] { z-index: 3; }
+
+/* The Figma export offsets this drawer by 1px, leaving a visible seam. */
+#monitor-album-date [data-node-id="31:41606"] {
+  left: 0;
+  width: 100%;
+  transform: none;
+}
