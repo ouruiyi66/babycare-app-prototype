@@ -26,11 +26,11 @@ function preparePetMotion(index='pet'){
  return petMotionLoading.get(index);
 }
 function stopPetMotion(page){const state=petMotionStates.get(page);if(!state)return;clearTimeout(state.timer);clearTimeout(state.noticeTimer);clearTimeout(state.bubbleTimer);state.bubbles?.forEach(el=>el.classList.remove('cat-bubble-faded'));state.notice?.remove();state.nextImage?.remove();state.image?.remove();if(state.objectURL)URL.revokeObjectURL(state.objectURL);if(state.original)state.original.style.visibility=state.visibility;petMotionStates.delete(page);}
-function playPetMotion(page,kind='pet'){
+function playPetMotion(page,kind='pet',hideBubbles=false){
  clearTimeout(catIntroTimer);
  if(!page)return;stopPetMotion(page);const cat=node(page,page.id==='cat-entry'?'32:2384':'32:2247'),original=cat?.querySelector('.cat-motion-idle')||cat?.querySelector('img');if(!cat||!original)return;
  const bubbleIds=page.id==='cat-entry'?['32:2392','32:2394','32:2395','32:2396','32:2397']:['32:2255','32:2257','32:2258','32:2259','32:2260'];
- const bubbles=bubbleIds.map(id=>node(page,id)).filter(Boolean);bubbles.forEach(el=>{el.classList.add('cat-bubble-transition','cat-bubble-faded');});
+ const bubbles=bubbleIds.map(id=>node(page,id)).filter(Boolean);if(hideBubbles)bubbles.forEach(el=>{el.classList.add('cat-bubble-transition','cat-bubble-faded');});
  const state={original,visibility:original.style.visibility,image:null,nextImage:null,timer:null,bubbleTimer:null,bubbles,notice:null,noticeTimer:null};petMotionStates.set(page,state);
  const isCurrent=()=>petMotionStates.get(page)===state&&!page.hidden&&location.hash==='#'+page.id;
  const clearNotice=()=>{clearTimeout(state.noticeTimer);state.notice?.remove();state.notice=null;};
@@ -106,7 +106,7 @@ function page(route){
   } else { action(node(page,'32:2265'),'cat-growth','查看成长阶段'); action(node(page,'32:2297'),'cat-growth','查看成长档案'); }
   const diaryHit=document.createElement('button');diaryHit.type='button';diaryHit.className='detail-diary-hit';diaryHit.dataset.sourceNodeId='32:2225';content.append(diaryHit);action(diaryHit,route==='cat-end'?'cat-pet':'cat-diary','查看Ta的心情日记');
   if(route!=='cat-end'){const pet=document.createElement('button');pet.type='button';pet.className='detail-pet-hit';content.append(pet);action(pet,'cat-end','摸一摸Ta');}
-  const head=node(content,route==='cat-entry'?'32:2393':'32:2256');if(head){head.dataset.hotspot='';head.setAttribute('role','button');head.tabIndex=0;head.setAttribute('aria-label','摸摸头');const play=()=>playPetMotion(page);head.addEventListener('click',play);head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});}
+  const head=node(content,route==='cat-entry'?'32:2393':'32:2256');if(head){head.dataset.hotspot='';head.setAttribute('role','button');head.tabIndex=0;head.setAttribute('aria-label','摸摸头');const play=()=>playPetMotion(page,'pet',true);head.addEventListener('click',play);head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});}
   if(route==='cat-end'){
    page.dataset.nodeId='46:8640';node(page,'32:2124').style.height='1142px';
    node(page,'32:2241').remove();
