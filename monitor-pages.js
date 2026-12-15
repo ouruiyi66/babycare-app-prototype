@@ -1,7 +1,6 @@
 import {artwork,withIcons} from './embedded-art.js';
 import templates from './monitor-templates.js?v=mobile-opt-1';
 import { readMonitorState, updateMonitorState } from './monitor-state.js';
-import { monitorPadArt } from './monitor-pad-art.js';
 
 // Source frames remain independent: states are not flattened into screenshots.
 const frames = {
@@ -386,13 +385,17 @@ export function mountMonitorPages(){
   const padImage = controlPad?.querySelector('img');
   if (controlPad && padImage) {
     const artworkLayers = {};
-    for (const [direction, svg] of Object.entries(monitorPadArt)) {
+    const grayStates = {
+      down: 'assets/monitor-pad-gray-down.svg', left: 'assets/monitor-pad-gray-left.svg',
+      up: 'assets/monitor-pad-gray-up.svg', right: 'assets/monitor-pad-gray-right.svg',
+    };
+    for (const [direction, source] of Object.entries(grayStates)) {
       const layer = document.createElement('div');
       layer.className = 'monitor-pad-active';
       layer.dataset.direction = direction;
-      layer.innerHTML = svg;
-      if (direction === 'right') layer.style.transform = 'rotate(-90deg) scaleY(-1)';
-      controlPad.append(layer);
+      const image = document.createElement('img');
+      image.src = artwork(source); image.alt = ''; image.draggable = false;
+      layer.append(image); controlPad.append(layer);
       artworkLayers[direction] = layer;
     }
     const restore = () => { Object.values(artworkLayers).forEach(layer => { layer.style.display = 'none'; }); };
