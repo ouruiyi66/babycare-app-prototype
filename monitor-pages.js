@@ -532,6 +532,8 @@ export function mountMonitorPages(){
   target(events, '97:45048', () => go('monitor-event-date'), '选择日期');
   target(events, '97:45053', () => go('monitor-event-filter'), '筛选动态');
   const calendar = phone.querySelector('#monitor-event-date');
+  target(calendar, 'I97:53046;97:45048', () => go('monitor-events'), '收起日期选择');
+  target(calendar, 'I97:53046;97:45053', () => go('monitor-event-filter'), '筛选动态');
   const calendarBody = calendar.querySelector('[data-node-id="I97:53483;701:53132"]');
   const calendarRows = calendarBody ? [...calendarBody.children] : [];
   const dayCells = calendarRows.flatMap(row => [...row.children]);
@@ -599,11 +601,13 @@ export function mountMonitorPages(){
   target(collapsed, '97:54517', () => go('monitor-event-date'), '选择日期');
   target(collapsed, '97:54930', () => go('monitor-event-filter'), '筛选动态');
   const filterPage = phone.querySelector('#monitor-event-filter');
+  target(filterPage, '97:54117', () => go('monitor-event-date'), '选择日期');
+  target(filterPage, '97:54122', () => go('monitor-events'), '收起筛选');
   const filterLabels = ['全部动态', '宝宝哭声', '检测到趴睡', '面部可能被遮挡', '靠近围栏边界', '睡眠检测', '离开围栏'];
   filterPage.querySelectorAll('[data-name="选项"]').forEach(option => {
     const label = filterLabels.find(value => option.textContent.trim() === value);
     if (!label) return;
-    option.dataset.hotspot = ''; option.setAttribute('role', 'button'); option.tabIndex = 0;
+    option.dataset.hotspot = ''; option.setAttribute('role', 'checkbox'); option.tabIndex = 0;
     const choose = () => {
       const state = readMonitorState();
       const selected = Array.isArray(state.eventFilters) ? state.eventFilters : (state.eventFilter === '全部动态' ? [] : [state.eventFilter]);
@@ -616,12 +620,6 @@ export function mountMonitorPages(){
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(); }
     });
   });
-  const filterDone = filterPage.querySelector('[data-name="Filter (筛选)"]');
-  if (filterDone) {
-    filterDone.dataset.hotspot = ''; filterDone.setAttribute('role', 'button'); filterDone.setAttribute('aria-label', '完成筛选'); filterDone.tabIndex = 0;
-    filterDone.addEventListener('click', () => go('monitor-events'));
-    filterDone.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); go('monitor-events'); } });
-  }
   for (const [index, id, label] of [[0, '97:45061', '宝宝哭闹'], [1, '97:45068', '靠近围栏'], [2, '97:45075', '宝宝醒来']]) {
     target(events, id, () => startReplay(index), `播放${label}事件`);
   }
@@ -996,7 +994,7 @@ export function refreshMonitorScreen(route) {
       const label = option.textContent.trim();
       const selected = label === '全部动态' ? selectedFilters.length === 0 : selectedFilters.includes(label);
       option.dataset.checked = String(selected);
-      option.setAttribute('aria-pressed', String(selected));
+      option.setAttribute('aria-checked', String(selected));
     });
   }
   if (route === 'monitor-events') {
@@ -1012,8 +1010,7 @@ export function refreshMonitorScreen(route) {
     if (date) date.textContent = state.eventDate.replaceAll('-', '/');
   }
   if (['monitor-event-date','monitor-event-filter','monitor-event-more','monitor-events-collapsed'].includes(route)) {
-    const date=page.querySelector('[data-node-id$=";97:45049"], [data-node-id="97:45049"], [data-node-id="97:54518"]');
-    if(date)date.textContent=state.eventDate.replaceAll('-', '/');
+    page.querySelectorAll('[data-node-id$=";97:45049"], [data-node-id="97:45049"], [data-node-id="97:54518"], [data-node-id="97:54118"]').forEach(date => { date.textContent = state.eventDate.replaceAll('-', '/'); });
     if(route==='monitor-event-more') ['97:45061','97:45068','97:45075'].forEach((id,index)=>{const row=page.querySelector(`[data-node-id="${id}"]`); if(row)row.parentElement.hidden=state.deletedEvents.includes(index)||!eventFilterMatches(state, ['宝宝哭声','靠近围栏边界','睡眠检测'][index]);});
   }
   if (route === 'monitor-events-collapsed') {
