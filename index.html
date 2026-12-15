@@ -2827,7 +2827,10 @@
 #monitor-control .monitor-pad-active svg { display: block; width: 100%; height: 100%; }
 
 /* Center the playback pill on the timeline even when its side controls differ in width. */
-.monitor-page [data-node-id$="97:45086;173:20683"] { translate: -16px 0; }
+.monitor-page [data-node-id$="97:45086;173:20683"],
+#monitor-event-playing [data-node-id="97:55738"],
+#monitor-event-ended [data-node-id="97:55830"],
+#monitor-event-next [data-node-id="97:56170"] { translate: -16px 0; }
 
 /* Exact 32px control artwork exported from the monitor detail design. */
 #monitor-detail [id="node-1_4245"],
