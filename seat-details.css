@@ -99,3 +99,11 @@
 #seat-detail .seat-buckle-animated>img{filter:brightness(0) invert(1)}
 
 .seat-page .seat-tilt-frame { filter: url(#seat-tilt-edge-cleanup); }
+
+/* Restore the original animated, white safety-buckle label. */
+#seat-detail .seat-safety-motion{overflow:hidden;isolation:isolate;border-radius:7px!important;background:#f7e1e7}
+#seat-detail .seat-safety-motion .seat-safety-motion-image{position:absolute;left:-16.5px;top:-18.75px;width:133px;height:63px;max-width:none;mix-blend-mode:multiply;pointer-events:none}
+#seat-detail [data-node-id="52:23884"]{display:none!important}
+#seat-detail [data-node-id="52:23885"]{left:0!important;background:#fff!important;border-radius:7px!important;overflow:hidden}
+#seat-detail [data-node-id="I52:23885;1823:44125"]{background:transparent!important}
+#seat-detail :is([data-node-id="I52:23885;1823:44123"],[data-node-id="I52:23885;1823:44128"]){display:none}
