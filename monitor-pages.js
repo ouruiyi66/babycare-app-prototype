@@ -870,7 +870,8 @@ export function mountMonitorPages(){
     if(icon){icon.dataset.hotspot='';icon.setAttribute('role','button');icon.setAttribute('aria-label','切换相册视图');icon.tabIndex=0;icon.addEventListener('click',event=>{event.stopPropagation();go(route);});icon.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();icon.click();}});}
   }
   const albumHero=albumList.querySelector('[data-node-id="100:69355"]');
-  if(albumHero){const dots=document.createElement('div');dots.className='monitor-album-dots';dots.setAttribute('aria-label','共3张，当前第1张');dots.innerHTML='<i class="active"></i><i></i><i></i>';albumHero.append(dots);}
+  const albumDots=albumList.querySelector('[data-node-id="100:69387"]');
+  if(albumHero&&albumDots){const dots=albumDots.cloneNode(true);dots.removeAttribute('data-node-id');dots.setAttribute('aria-hidden','true');albumHero.append(dots);}
   textTarget(phone.querySelector('#monitor-album'), '管理', () => go('monitor-album-grid'));
   textTarget(phone.querySelector('#monitor-album-grid'), '管理', () => go('monitor-album-manage'));
   textTarget(phone.querySelector('#monitor-album-manage'), '取消', () => go('monitor-album-grid'));

@@ -115,9 +115,6 @@
 #monitor-report .monitor-scroll { padding-bottom: 44px; }
 .monitor-capture-thumb { position: absolute; z-index: 100; object-fit: cover; border-radius: 12px; transform-origin: top left; pointer-events: none; box-shadow: 0 4px 16px #0003; }
 .monitor-track-selected [data-music-index] { color: #111 !important; }
-.monitor-album-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 4px; pointer-events: none; }
-.monitor-album-dots i { width: 5px; height: 5px; border-radius: 50%; background: #ffffff80; }
-.monitor-album-dots i.active { background: #fff; }
 /* The original Figma return rectangle is only a visual marker. */
 #scene-action-sheet [data-node-id="94:28861"] { pointer-events: none; }
 /* The report content extends past its exported frame; reserve room for its last line. */
