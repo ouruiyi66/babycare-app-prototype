@@ -2885,11 +2885,20 @@
 #monitor-fullscreen [data-node-id="96:39524"],
 #monitor-fullscreen [data-node-id="96:39527"],
 #monitor-fullscreen [data-node-id="96:39530"] {
-  border: 1px solid #fff;
+  /* The Figma SVG uses a 60%-opacity gradient stroke, not a solid white border. */
+  border: 0;
   background: rgba(255,255,255,.15);
   -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
   pointer-events: none;
+}
+#monitor-fullscreen :is([data-node-id="96:39521"], [data-node-id="96:39524"], [data-node-id="96:39527"], [data-node-id="96:39530"])::after {
+  content: ''; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(126.4deg, rgba(255,255,255,.6) 14.77%, rgba(255,255,255,0) 41.23%, rgba(255,255,255,0) 67.42%, rgba(255,255,255,.6) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
 
 /* Directional pressed artwork from the fullscreen monitor design. */
