@@ -110,6 +110,18 @@ function buildPage(route,[source,label]){
     const scroll = document.createElement('div');
     scroll.className = 'monitor-scroll';
     scroll.innerHTML = withIcons(templates[source]).replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');
+    if (route === 'monitor-fullscreen') {
+      // Use the exact Figma vectors for the four landscape control icons.
+      for (const [selector, source] of [
+        ['[data-node-id="96:39522"] img', 'assets/monitor-landscape-camera.svg'],
+        ['[data-node-id="96:39525"] img', 'assets/monitor-landscape-video.svg'],
+        ['[data-node-id="96:39528"] img', 'assets/monitor-landscape-speaker.svg'],
+        ['[id="node-68_31996"] img', 'assets/monitor-landscape-mic.svg'],
+      ]) {
+        const icon = scroll.querySelector(selector);
+        if (icon) icon.src = artwork(source);
+      }
+    }
     if (route === 'monitor-album-item') {
       for (const [id, source] of [
         ['100:69480', 'assets/monitor-album-share-button-figma.svg'],
