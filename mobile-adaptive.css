@@ -5,7 +5,7 @@
  .phone-shell.preview-mobile{width:calc(375px * var(--preview-scale));height:calc(var(--preview-height) * var(--preview-scale));margin:0 auto;overflow:hidden}
  .phone-shell.preview-mobile #phone{height:var(--preview-height);box-shadow:none}
  .phone-shell.preview-mobile .scroll-content{height:100%}
- .phone-shell.preview-mobile .status-bar,.phone-shell.preview-mobile .home-indicator{display:none!important}
+ .phone-shell.preview-mobile .status-bar,.phone-shell.preview-mobile .home-indicator{visibility:hidden!important;pointer-events:none!important}
  .phone-shell.preview-mobile .bottom nav{bottom:max(16px,calc(env(safe-area-inset-bottom,0px) / var(--preview-scale)))}
  .phone-shell.preview-mobile .bottom{height:calc(78px + max(16px,env(safe-area-inset-bottom,0px) / var(--preview-scale)))}
  .phone-shell.preview-mobile .flow-footer,.phone-shell.preview-mobile .prepare-footer{padding-bottom:max(16px,calc(env(safe-area-inset-bottom,0px) / var(--preview-scale)))}
