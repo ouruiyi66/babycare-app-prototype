@@ -148,7 +148,7 @@ export function mountSeatDetails(){
   if(frame.id==='52:23551'||frame.id==='52:23567'){const key=frame.id==='52:23551'?'climate':'balance';const id=frame.id==='52:23551'?'I52:23556;4865:175957':'I52:23572;4865:175957';const row=frame.rows.find(item=>item.id===id);built.elements.get(id)?.remove();addSeatSwitch(built.root,row,key,frame);}
   setupSeatLevels(frame,built,page);setupSeatDirections(frame,built,page);
   const tiltButtons={'52:23762':['52:23766','52:23767'],'52:23793':['52:23797','52:23798'],'52:23824':['52:23828','52:23829']}[frame.id];
-  if(tiltButtons)tiltButtons.forEach((id,index)=>{const el=built.elements.get(id);if(!el)return;delete el.dataset.seatRoute;el.classList.add('seat-action','seat-tilt-option');el.dataset.tiltDirection=index?'down':'up';el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',index?'下倾':'上倾');const activate=event=>{event.stopPropagation();animateSeatTilt(page.id,index?0:30);};el.addEventListener('click',activate);el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activate(event);}});});
+  if(tiltButtons)tiltButtons.forEach((id,index)=>{const el=built.elements.get(id);if(!el)return;delete el.dataset.seatRoute;el.classList.add('seat-action','seat-tilt-option');el.dataset.tiltDirection=index?'down':'up';el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',index?'按住下倾':'按住上倾');let pressed=false;const start=event=>{event.stopPropagation();if(pressed)return;pressed=true;el.classList.add('is-pressed');animateSeatTilt(page.id,index?0:30);};const stop=()=>{if(!pressed)return;pressed=false;el.classList.remove('is-pressed');stopSeatTilt();};el.addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();el.setPointerCapture(event.pointerId);start(event);});el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',stop);el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();start(event);}});el.addEventListener('keyup',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();stop();}});el.addEventListener('blur',stop);el.addEventListener('click',event=>event.stopPropagation());});
   if(frame.id==='52:23637'){const dim=built.elements.get('52:23664');const modal=built.elements.get('52:23665');for(const child of built.root.children){if(child!==dim&&child!==modal)child.inert=true;}modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');}
   const indicator=document.createElement('div');indicator.className='home-indicator seat-indicator';page.append(indicator);fragment.append(page);
  }
@@ -207,7 +207,7 @@ export function transitionSeatScreens(from,to,swap){
   });await Promise.all(animations.map(a=>a.finished.catch(()=>{})));
  };
  (async()=>{try{
-  if(from==='seat-detail'&&to==='seat-tilt'){
+  if(from==='seat-detail'&&to==='seat-tilt'&&tiltIndex===0){
    // Decode the still frame before swapping so it cannot replace the transition image.
    const [response]=await Promise.all([fetch('assets/seat-tilt-entry.webp'),getTiltFrame(tiltIndex).decode()]);
    if(!response.ok)throw new Error('Seat entry animation unavailable');
@@ -224,8 +224,9 @@ export function transitionSeatScreens(from,to,swap){
    // The last frames blend into the exact still used by the tilt controls.
    await new Promise(resolve=>setTimeout(resolve,1375));
    if(current!==motionToken)return;
-   still?.classList.remove('seat-tilt-entry-still');const dissolve=image.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'});routeAnimations.push(dissolve);await dissolve.finished.catch(()=>{});
    await Promise.all(routeAnimations.map(a=>a.finished.catch(()=>{})));
+   // Keep the final animation frame visible until the user moves the seat.
+   still?.remove();image.classList.remove('seat-tilt-entry-frame');image.dataset.tiltHeldUrl=tiltEntryUrl;tiltEntryUrl=null;
   }else{await fade(from,false);if(current!==motionToken||location.hash.slice(1)!==to)return;swap();phone.dataset.seatMotion='entering';await fade(to,true);}
  }catch(error){console.warn('Seat transition failed:',error);if(current===motionToken&&location.hash.slice(1)===to&&document.getElementById(to).hidden)swap();}finally{if(current===motionToken)clearRouteMotion();}})();
  return true;
@@ -247,9 +248,10 @@ function showTiltFrame(route,index){
  const container=document.querySelector(`#${route} [data-name="产品主视觉"]`);if(!container)return;
  container.dataset.pendingTiltFrame=String(index);const frame=getTiltFrame(index);
  for(let offset=1;offset<=3;offset++){const next=index+offset;if(next<=30)getTiltFrame(next);}
- const paint=()=>{if(container.dataset.pendingTiltFrame!==String(index))return;let image=container.querySelector('.seat-tilt-frame');if(!image){container.replaceChildren();image=document.createElement('img');image.className='seat-tilt-frame';image.alt='';container.append(image);}container.style.maskImage="url('assets/seat-tilt-mask-figma.svg')";container.style.maskSize='100% 100%';container.style.maskRepeat='no-repeat';container.style.webkitMaskImage=container.style.maskImage;container.style.webkitMaskSize='100% 100%';container.style.webkitMaskRepeat='no-repeat';image.src=frame.src;};
+ const paint=()=>{if(container.dataset.pendingTiltFrame!==String(index))return;let image=container.querySelector('.seat-tilt-frame');if(!image){container.replaceChildren();image=document.createElement('img');image.className='seat-tilt-frame';image.alt='';container.append(image);}container.style.maskImage="url('assets/seat-tilt-mask-figma.svg')";container.style.maskSize='100% 100%';container.style.maskRepeat='no-repeat';container.style.webkitMaskImage=container.style.maskImage;container.style.webkitMaskSize='100% 100%';container.style.webkitMaskRepeat='no-repeat';const heldUrl=image.dataset.tiltHeldUrl;image.src=frame.src;if(heldUrl){URL.revokeObjectURL(heldUrl);delete image.dataset.tiltHeldUrl;}};
  if(frame.complete&&frame.naturalWidth)paint();else frame.addEventListener('load',paint,{once:true});
 }
+function stopSeatTilt(){++tiltMotion;writeSeatControls({tiltIndex});}
 function animateSeatTilt(route,target){
  const motion=++tiltMotion,startIndex=tiltIndex;
  if(startIndex===target)return;
@@ -266,7 +268,7 @@ export function enterSeatScreen(route){
  clearTimeout(timer);const current=++token;
  if(!route.startsWith('seat-')){tiltMotion++;tiltFrames.clear();return;}
  refreshSeatSwitches();paintSeatLevels();if(route==='seat-rotate'||route==='seat-rotate-set')paintSeatDirection();
- if(route==='seat-tilt'||route==='seat-tilt-set'){++tiltMotion;showTiltFrame(route,tiltIndex);}
+ if(route==='seat-tilt'||route==='seat-tilt-set'){++tiltMotion;showTiltFrame(route,tiltIndex);for(let i=0;i<=30;i++)getTiltFrame(i);}
  if(route==='seat-marking'){
   const text=document.querySelector('#seat-marking [data-node-id="52:24296"]'),toast=document.querySelector('#seat-marking [data-node-id="52:24294"]');
   toast.getAnimations().forEach(a=>a.cancel());toast.classList.add('seat-toast');text.classList.add('seat-toast-copy');
