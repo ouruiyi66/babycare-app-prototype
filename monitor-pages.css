@@ -228,16 +228,12 @@
 #monitor-fullscreen [data-node-id="96:39508"][data-pressed-direction="left"]::before { transform:rotate(90deg); }
 #monitor-fullscreen [data-node-id="96:39508"][data-pressed-direction="right"]::before { transform:rotate(-90deg); }
 
-/* Match the photo viewer's frosted share and save controls. */
-#monitor-album-item [data-node-id="100:69481"],
-#monitor-album-item [data-node-id="100:69484"] {
-  border:1px solid transparent;
-  background:linear-gradient(rgba(255,255,255,.15),rgba(255,255,255,.15)) padding-box,
-    linear-gradient(135deg,rgba(255,255,255,.6),transparent 35%,transparent 64%,rgba(255,255,255,.6)) border-box;
-  -webkit-backdrop-filter:blur(5px);
-  backdrop-filter:blur(5px);
-  pointer-events:none;
+/* The SVG contains the exact artwork; CSS supplies backdrop blur behind it. */
+#monitor-album-item [data-node-id="100:69480"],
+#monitor-album-item [data-node-id="100:69483"] {
+  border-radius: 26px;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
 }
-
-.monitor-page [data-node-id="60:23495"] { width:20px; height:20px; }
-.monitor-page [data-node-id="60:23495"] > img { display:block; width:20px; height:20px; }
+#monitor-album-item [data-node-id="100:69480"] > img,
+#monitor-album-item [data-node-id="100:69483"] > img { display:block; width:62px; height:42px; }

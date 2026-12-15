@@ -110,6 +110,18 @@ function buildPage(route,[source,label]){
     const scroll = document.createElement('div');
     scroll.className = 'monitor-scroll';
     scroll.innerHTML = withIcons(templates[source]).replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');
+    if (route === 'monitor-album-item') {
+      for (const [id, source] of [
+        ['100:69480', 'assets/monitor-album-share-button-figma.svg'],
+        ['100:69483', 'assets/monitor-album-save-button-figma.svg'],
+      ]) {
+        const button = scroll.querySelector(`[data-node-id="${id}"]`);
+        if (!button) continue;
+        const image = document.createElement('img');
+        image.src = artwork(source); image.alt = ''; image.width = 62; image.height = 42;
+        image.draggable = false; button.replaceChildren(image);
+      }
+    }
     if (route === 'monitor-album-grid') {
       const header = scroll.querySelector('[data-node-id="100:69584"] img');
       if (header) header.src = artwork('assets/monitor-album-header-clean.svg');
