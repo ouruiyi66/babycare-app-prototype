@@ -165,8 +165,12 @@
 @media (prefers-reduced-motion: reduce) { #monitor-tracking .monitor-tracking-switch, #monitor-tracking .monitor-tracking-switch::after { transition: none; } }
 
 /* Draw pressed states inline, ready before the first touch. */
-#monitor-control .monitor-pad-active { display: none; position: absolute; inset: 0; pointer-events: none; }
-#monitor-control .monitor-pad-active img { display: block; width: 100%; height: 100%; }
+#monitor-control .monitor-pad-active { position:absolute; inset:0; border-radius:50%; overflow:hidden; pointer-events:none; opacity:0; }
+#monitor-control .monitor-pad-active::before { content:''; position:absolute; inset:0; clip-path:polygon(0 0,100% 0,50% 50%); background:linear-gradient(to bottom,rgba(120,120,120,.24),rgba(150,150,150,0) 52%); }
+#monitor-control [data-pressed-direction] .monitor-pad-active { opacity:1; }
+#monitor-control [data-pressed-direction="right"] .monitor-pad-active { transform:rotate(90deg); }
+#monitor-control [data-pressed-direction="down"] .monitor-pad-active { transform:rotate(180deg); }
+#monitor-control [data-pressed-direction="left"] .monitor-pad-active { transform:rotate(270deg); }
 #monitor-control [data-node-id="I97:43219;7805:138553"] { touch-action: none; user-select: none; }
 
 /* Center the playback pill on the timeline even when its side controls differ in width. */
@@ -236,3 +240,6 @@
 }
 #monitor-album-item [data-node-id="100:69480"] > img,
 #monitor-album-item [data-node-id="100:69483"] > img { display:block; width:62px; height:42px; }
+
+/* The report notice is static; do not display the decorative scroll thumb. */
+#monitor-report-info [data-node-id="97:60406"]{display:none!important}

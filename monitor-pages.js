@@ -416,22 +416,9 @@ export function mountMonitorPages(){
   const controlPad = phone.querySelector('#monitor-control [data-node-id="I97:43219;7805:138553"]');
   const padImage = controlPad?.querySelector('img');
   if (controlPad && padImage) {
-    const artworkLayers = {};
-    const grayStates = {
-      down: 'assets/monitor-pad-gray-down.svg', left: 'assets/monitor-pad-gray-left.svg',
-      up: 'assets/monitor-pad-gray-up.svg', right: 'assets/monitor-pad-gray-right.svg',
-    };
-    for (const [direction, source] of Object.entries(grayStates)) {
-      const layer = document.createElement('div');
-      layer.className = 'monitor-pad-active';
-      layer.dataset.direction = direction;
-      const image = document.createElement('img');
-      image.src = artwork(source); image.alt = ''; image.draggable = false;
-      layer.append(image); controlPad.append(layer);
-      artworkLayers[direction] = layer;
-    }
-    const restore = () => { Object.values(artworkLayers).forEach(layer => { layer.style.display = 'none'; }); };
-    const showDirection = direction => { restore(); artworkLayers[direction].style.display = 'block'; };
+    const layer=document.createElement('div');layer.className='monitor-pad-active';controlPad.append(layer);
+    const restore=()=>{delete controlPad.dataset.pressedDirection;};
+    const showDirection=direction=>{controlPad.dataset.pressedDirection=direction;};
     controlPad.dataset.hotspot = ''; controlPad.setAttribute('role', 'button'); controlPad.setAttribute('aria-label', '长按方向控制云台'); controlPad.tabIndex = 0;
     controlPad.addEventListener('pointerdown', event => {
       const box = controlPad.getBoundingClientRect();
