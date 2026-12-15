@@ -207,8 +207,9 @@ function renderCarousel(){
     card.style.zIndex=String(100-Math.round(distance*10));
     card.dataset.position=String(Math.round(offset));
     const visible=distance<1.5;
-    const actionable=visible&&(distance>=.5||card.dataset.device==='cat');
+    const actionable=visible&&distance<.5&&card.dataset.device==='cat';
     card.toggleAttribute('data-hotspot',actionable);if(actionable){card.setAttribute('role','button');card.tabIndex=0;}else{card.removeAttribute('role');card.tabIndex=-1;}
+    if(card instanceof HTMLButtonElement)card.disabled=!actionable;
     card.inert=!visible;
     card.setAttribute('aria-hidden',String(!visible));
     card.setAttribute('aria-current',String(visible && distance<.5));
@@ -310,7 +311,7 @@ carousel.addEventListener('click',event=>{
   event.stopPropagation();
   if(suppressClick){suppressClick=false;return;}
   const offset=offsetFor(Number(card.dataset.carouselSlot),carouselPosition);
-  if(Math.abs(offset)>.5){move(offset>0?1:-1);return;}
+  if(Math.abs(offset)>.5)return;
   if(card.dataset.device==='cat')location.hash='prepare';
 });
 renderCarousel();
