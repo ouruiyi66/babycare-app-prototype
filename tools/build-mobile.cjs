@@ -25,6 +25,7 @@ const chunks={};
 function bundle(name,core=false){
  const seatFiles=Object.keys(map).filter(k=>k.startsWith('assets/seat-raw-'));
  let source=read(name+'.js');
+ if(name==='cat-details')source=source.replace("/* cat upgrade artwork */'cat-upgrade-user.png'",JSON.stringify(inline('assets/cat-upgrade-user.png')));
  if(name==='seat-details'){
   source=source.replace('/* seat artwork */{}',JSON.stringify(Object.fromEntries(seatFiles.map(k=>[k.slice(16,-4),map[k]]))))
    .replace('/* tilt artwork */[]',JSON.stringify(Array.from({length:31},(_,i)=>map['assets/seat-tilt-recline/'+String(i+1).padStart(3,'0')+'.png'])));

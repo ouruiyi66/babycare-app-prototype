@@ -20,7 +20,7 @@ const petMotionDurations={look:5088,pet:5547};
 let catIntroTimer=0;
 let petMotionSerial=0,pendingPetResponse=false;
 const petMotionLoading=new Map(),petMotionStates=new Map();
-const petMotionURL=kind=>kind==='look'?'assets/cat-idle-look-v1.webp':'assets/cat-pet-smile-v1.webp';
+const petMotionURL=kind=>kind==='look'?'assets/cat-idle-look-smooth-v2.webp':'assets/cat-pet-smile-smooth-v2.webp';
 function preparePetMotion(index='pet'){
  if(!petMotionLoading.has(index)){const task=fetch(petMotionURL(index)).then(response=>{if(!response.ok)throw new Error('pet motion unavailable');return response.blob();}).catch(()=>{petMotionLoading.delete(index);throw new Error('pet motion unavailable');});petMotionLoading.set(index,task);}
  return petMotionLoading.get(index);
@@ -41,7 +41,7 @@ function playPetMotion(page,kind='pet',hideBubbles=false,onComplete=null){
   preparePetMotion(kind).then(blob=>{
    if(!isCurrent())return;
    const image=document.createElement('img');state.nextImage=image;image.alt='';image.draggable=false;image.className='cat-pet-motion';
-   Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',visibility:'hidden',transform:'translate(7%,-6%) scale(.96)',transformOrigin:'50% 100%',filter:'contrast(.88) brightness(1.05) sepia(.06)'});
+   Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',visibility:'hidden',transform:'translate(7%,-6%) scale(.96)',transformOrigin:'50% 100%'});
    image.onload=()=>{if(!isCurrent()){image.remove();return;}clearNotice();original.style.visibility='hidden';state.image?.remove();image.style.visibility='visible';state.image=image;state.nextImage=null;state.bubbleTimer=setTimeout(()=>{if(isCurrent())bubbles.forEach(el=>el.classList.remove('cat-bubble-faded'));},Math.max(0,petMotionDurations[kind]-900));state.timer=setTimeout(()=>{stopPetMotion(page);onComplete?.();},petMotionDurations[kind]);};
    image.onerror=()=>{const current=isCurrent();stopPetMotion(page);if(current)onComplete?.();};cat.append(image);state.objectURL=URL.createObjectURL(blob);image.src=state.objectURL;
   }).catch(()=>{if(petMotionStates.get(page)===state){const current=isCurrent();stopPetMotion(page);if(current)onComplete?.();}});
@@ -63,11 +63,11 @@ function normalize(root){
  root.querySelectorAll('img').forEach(el=>{el.draggable=false;});
 }
 function applyCatArt(content){
- const art=(id,src)=>{const el=node(content,id);if(!el)return;const image=document.createElement('img');image.src=`assets/${src}`;image.alt='';image.draggable=false;Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none'});el.replaceChildren(image);};
+ const art=(id,src)=>{const el=node(content,id);if(!el)return;const image=document.createElement('img');image.src=src.startsWith('data:')?src:`assets/${src}`;image.alt='';image.draggable=false;Object.assign(image.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none'});el.replaceChildren(image);};
  for(const id of ['32:2170','32:2307'])art(id,'cat-new-avatar.png');
  for(const id of ['32:3012','32:2519'])art(id,'cat-new-diary.png');
  art('32:3364','cat-new-growth.png');art('32:3395','cat-new-growth-head.png');art('32:3537','cat-new-weekly.png');
- art('32:1929','cat-new-growth-head.png');art('32:3834','cat-new-growth.png');art('32:4190','cat-new-growth.png');art('32:4476','cat-upgrade-box-v1.png');
+ art('32:1929','cat-new-growth-head.png');art('32:3834','cat-new-growth.png');art('32:4190','cat-new-growth.png');art('32:4476',/* cat upgrade artwork */'cat-upgrade-user.png');
  for(const id of ['32:2247','32:2384']){const el=node(content,id);if(!el)continue;art(id,'cat-new-main.png');Object.assign(el.style,{left:'48px',top:'240px',width:'280px',height:'400px'});}
  const bubbles=[
   [['32:2255','32:2392'],67,192,'得瑟',1],
@@ -156,8 +156,8 @@ export function mountCatDetails(){
   const page=document.getElementById(route),cat=node(page,route==='cat-entry'?'32:2384':'32:2247'),original=cat?.querySelector('img');
   if(!cat||!original)continue;
   const idle=document.createElement('img');idle.className='cat-motion-idle';idle.alt='';idle.draggable=false;
-  Object.assign(idle.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',visibility:'hidden',transform:'translate(7%,-6%) scale(.96)',transformOrigin:'50% 100%',filter:'contrast(.88) brightness(1.05) sepia(.06)'});
-  idle.onload=()=>{original.style.visibility='hidden';idle.style.visibility=petMotionStates.has(page)?'hidden':'visible';};idle.src='assets/cat-motion-idle-v1.webp';cat.append(idle);
+  Object.assign(idle.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',maxWidth:'none',pointerEvents:'none',visibility:'hidden',transform:'translate(7%,-6%) scale(.96)',transformOrigin:'50% 100%'});
+  idle.onload=()=>{original.style.visibility='hidden';idle.style.visibility=petMotionStates.has(page)?'hidden':'visible';};idle.src='assets/cat-motion-idle-smooth-v2.webp';cat.append(idle);
  }
 
  document.querySelector('.preview-controls nav')?.insertAdjacentHTML('beforeend','<a href="#cat-entry">AI玩具猫详情</a>');
@@ -188,7 +188,7 @@ export function wireCatDetails(){
  const updatePetRoute=()=>{
   const current=location.hash;clearTimeout(catIntroTimer);document.querySelectorAll('.cat-head-guide').forEach(guide=>{if(guide.closest('.detail-page')?.id!==current.slice(1))guide.dismissGuide?.();});
   for(const page of petMotionStates.keys())if(current!=='#'+page.id)stopPetMotion(page);
-  if(['#cat-entry','#cat-detail','#cat-end'].includes(current)){preparePetMotion('look').catch(()=>{});preparePetMotion('pet').catch(()=>{});}
+  if(['#cat-entry','#cat-detail','#cat-end','#cat-upgrade'].includes(current)){preparePetMotion('look').then(()=>preparePetMotion('pet')).catch(()=>{});}
   const fromUpgrade=current==='#cat-detail'&&previousPetRoute==='#cat-upgrade';
   const shouldLook=current==='#cat-entry'||fromUpgrade;
   if(shouldLook){catIntroTimer=setTimeout(()=>{
