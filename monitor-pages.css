@@ -176,3 +176,22 @@
 
 /* Center the playback pill on the timeline even when its side controls differ in width. */
 .monitor-page [data-node-id$="97:45086;173:20683"] { translate: -16px 0; }
+
+/* Exact 32px control artwork exported from the monitor detail design. */
+#monitor-detail [id="node-1_4245"],
+#monitor-detail [id="node-1_4258"],
+#monitor-detail [id="node-1_4272"],
+#monitor-detail [id="node-1_4306"],
+#monitor-detail [id="node-1_4302"],
+#monitor-detail [data-node-id="1:4910"] { background-position:center; background-size:32px 32px; background-repeat:no-repeat; }
+#monitor-detail [id="node-1_4245"] { background-image:url('assets/monitor-figma-power.svg'); }
+#monitor-detail [id="node-1_4258"] { background-image:url('assets/monitor-figma-sound.svg'); }
+#monitor-detail [id="node-1_4272"] { background-image:url('assets/monitor-figma-4k.svg'); }
+#monitor-detail [id="node-1_4306"] { background-image:url('assets/monitor-figma-mirror.svg'); }
+#monitor-detail [id="node-1_4302"] { background-image:url('assets/monitor-figma-fullscreen.svg'); }
+#monitor-detail [data-node-id="1:4910"] { background-image:url('assets/monitor-figma-microphone.svg'); }
+#monitor-detail [id="node-1_4245"] > *,
+#monitor-detail [id="node-1_4258"] > *,
+#monitor-detail [id="node-1_4272"] > *,
+#monitor-detail [id="node-1_4306"] > *,
+#monitor-detail [data-node-id="1:4910"] > * { visibility:hidden; }
