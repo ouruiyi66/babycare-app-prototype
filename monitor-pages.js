@@ -260,8 +260,6 @@ export function mountMonitorPages(){
     header.classList.add('monitor-detail-fixed-header');
     detail.append(header);
   }
-  const musicCard=detail.querySelector('[data-node-id="95:34650"]');
-  if(musicCard){const mini=document.createElement('button');mini.type='button';mini.className='monitor-mini-player';mini.hidden=true;mini.setAttribute('aria-label','暂停安抚音乐');mini.addEventListener('click',event=>{event.stopPropagation();const state=readMonitorState();updateMonitorState({musicPlaying:!state.musicPlaying});refreshMonitorScreen('monitor-detail');});musicCard.append(mini);}
   const settings = phone.querySelector('#monitor-settings');
   const settingsHeader = settings.querySelector('[data-node-id="100:72396"]');
   const settingsContent = settings.querySelector('[data-node-id="100:72395"]');
@@ -1040,7 +1038,6 @@ export function refreshMonitorScreen(route) {
   }
   if (route === 'monitor-detail') {
     page.querySelectorAll('.monitor-floating-screen, .monitor-floating-window').forEach(element => { element.hidden = !state.floatingWindow; });
-    const mini=page.querySelector('.monitor-mini-player');if(mini){mini.hidden=!state.musicStarted;mini.textContent=state.musicPlaying?'Ⅱ':'▶';mini.setAttribute('aria-label',state.musicPlaying?'暂停安抚音乐':'播放安抚音乐');}
     const subtitle=page.querySelector('[data-node-id="95:34654"] p'), title=page.querySelector('[data-node-id="95:34655"]');const tracks=[['乖宝宝快睡觉','小小摇篮','小星星晚安','月亮船','梦中的摇篮','晚安宝贝'],['两只老虎','小兔子乖乖','小星星','拔萝卜','小鸭子','数鸭子'],['小熊的晚安','月亮的故事','小兔找星星','云朵旅行记','森林里的朋友','勇敢的小象']];if(subtitle)subtitle.textContent=state.musicPlaying?'正在播放':'上次播放';if(title)title.textContent=tracks[state.musicCategory||0]?.[state.musicTrack||0]||'乖宝宝快睡觉';
     const switchNode = page.querySelector('[data-node-id="I95:34607;622:80894;622:80887"]');
     const switchImage = switchNode?.querySelector('img');
