@@ -49,3 +49,5 @@
 /* Manual scenes run on demand; automatic scenes keep their enable switch. */
 .scene-record-start { position: absolute; right: 0; top: 0; width: 68px; height: 32px; padding: 0; border: 0; border-radius: 20px; background: #f1f1f1; color: #111; font: 500 14px/32px "PingFang SC", sans-serif; text-align: center; cursor: pointer; }
 .scene-record-start:active { background: #e6e6e6; }
+/* Keep the copied page, including its fixed footer, beneath the scrim and sheet. */
+#scene-action-sheet .channel-underlay { isolation: isolate; z-index: 0; }
