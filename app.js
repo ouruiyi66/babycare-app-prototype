@@ -193,7 +193,7 @@ for(let slot=0;slot<9;slot++){
   card.dataset.carouselSlot=slot; card.dataset.item=slot%3;card.dataset.hotspot='';card.setAttribute('role','button');if(!card.hasAttribute('aria-label'))card.setAttribute('aria-label',`选择${cardNames[slot%3]}`);card.tabIndex=0;
   carouselCards.push(card);
 }
-const STEP=153, DRAG_THRESHOLD=8;
+const STEP=153, DRAG_THRESHOLD=30;
 let carouselPosition=4, targetPosition=4, down=null, suppressClick=false, carouselAnimation=0;
 const modulo=(value,divisor)=>((value%divisor)+divisor)%divisor;
 function offsetFor(slot,position){return modulo(slot-position+4.5,9)-4.5;}
@@ -211,11 +211,12 @@ function renderCarousel(){
     card.dataset.position=String(Math.round(offset));
     const visible=distance<1.5;
     const actionable=visible&&distance<.5&&card.dataset.device==='cat';
-    card.toggleAttribute('data-hotspot',actionable);if(actionable){card.setAttribute('role','button');card.tabIndex=0;}else{card.removeAttribute('role');card.tabIndex=-1;}
-    if(card instanceof HTMLButtonElement)card.disabled=!actionable;
-    card.inert=!visible;
-    card.setAttribute('aria-hidden',String(!visible));
-    card.setAttribute('aria-current',String(visible && distance<.5));
+    if(card.hasAttribute('data-hotspot')!==actionable){card.toggleAttribute('data-hotspot',actionable);if(actionable){card.setAttribute('role','button');card.tabIndex=0;}else{card.removeAttribute('role');card.tabIndex=-1;}}
+    if(card instanceof HTMLButtonElement){if(card.disabled)card.disabled=false;if(card.getAttribute('aria-disabled')!==String(!actionable))card.setAttribute('aria-disabled',String(!actionable));}
+    // Keep the original touch target alive throughout a drag on mobile Safari.
+    if(!down)card.inert=!visible;
+    if(card.getAttribute('aria-hidden')!==String(!visible))card.setAttribute('aria-hidden',String(!visible));
+    if(card.getAttribute('aria-current')!==String(visible && distance<.5))card.setAttribute('aria-current',String(visible && distance<.5));
   });
   const item=modulo(Math.round(targetPosition),3);
   const status=document.querySelector('#carousel-status');
@@ -243,24 +244,27 @@ function settleDrag(event,cancelled=false){
   const scale=document.querySelector('#phone').getBoundingClientRect().width/375 || 1;
   const finalX=event?.clientX ?? gesture.lastX;
   const finalDx=(finalX-gesture.x)/scale;
-  const lastDx=(gesture.lastX-gesture.x)/scale;
-  const dx=Math.abs(lastDx)>Math.abs(finalDx)?lastDx:finalDx;
+  const dx=finalDx;
+  const dy=((event?.clientY ?? gesture.lastY)-gesture.y)/scale;
   carousel.classList.remove('dragging');
-  const next=gesture.axis==='x' && Math.abs(dx)>=DRAG_THRESHOLD && (!cancelled || gesture.movedHorizontally)
-    ? gesture.start+(dx<0?1:-1):gesture.start;
+  // A short gesture can end without a touchmove; use the end position too.
+  const horizontal=gesture.axis==='x'||(!gesture.axis&&Math.abs(dx)>Math.abs(dy));
+  if(Math.hypot(dx,dy)>4)suppressClick=true;
+  const next=!cancelled&&horizontal&&Math.abs(dx)>=DRAG_THRESHOLD
+    ? gesture.start+(dx<0?1:-1):Math.round(cancelled?carouselPosition:gesture.origin);
   animateCarousel(next);
 }
 carousel.addEventListener('pointerdown',event=>{
   if(event.pointerType==='touch'||event.button!==0 || down)return;
   cancelAnimationFrame(carouselAnimation);
-  const start=Math.round(targetPosition);
-  down={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,start,origin:carouselPosition,axis:null,movedHorizontally:false};
+  const start=Math.round(carouselPosition);targetPosition=carouselPosition;
+  down={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,start,origin:carouselPosition,axis:null,movedHorizontally:false};
   suppressClick=false;
 });
 carousel.addEventListener('pointermove',event=>{
   if(event.pointerType==='touch'||!down || event.pointerId!==down.id)return;
   if(event.pointerType==='mouse' && event.buttons===0){settleDrag(event);return;}
-  down.lastX=event.clientX;
+  down.lastX=event.clientX;down.lastY=event.clientY;
   const scale=document.querySelector('#phone').getBoundingClientRect().width/375 || 1;
   const dx=(event.clientX-down.x)/scale,dy=(event.clientY-down.y)/scale;
   if(Math.hypot(dx,dy)>4)suppressClick=true;
@@ -279,13 +283,14 @@ carousel.addEventListener('touchstart',event=>{
   if(down||event.touches.length!==1)return;
   const touch=event.changedTouches[0];if(!touch)return;
   cancelAnimationFrame(carouselAnimation);
-  down={id:touch.identifier,x:touch.clientX,y:touch.clientY,lastX:touch.clientX,start:Math.round(targetPosition),origin:carouselPosition,axis:null,movedHorizontally:false,source:'touch'};
+  const start=Math.round(carouselPosition);targetPosition=carouselPosition;
+  down={id:touch.identifier,x:touch.clientX,y:touch.clientY,lastX:touch.clientX,lastY:touch.clientY,start,origin:carouselPosition,axis:null,movedHorizontally:false,source:'touch'};
   suppressClick=false;
 },{passive:true});
 window.addEventListener('touchmove',event=>{
   if(!down||down.source!=='touch')return;
   const touch=[...event.changedTouches].find(item=>item.identifier===down.id);if(!touch)return;
-  down.lastX=touch.clientX;
+  down.lastX=touch.clientX;down.lastY=touch.clientY;
   const scale=document.querySelector('#phone').getBoundingClientRect().width/375||1,dx=(touch.clientX-down.x)/scale,dy=(touch.clientY-down.y)/scale;
   if(Math.hypot(dx,dy)>4)suppressClick=true;
   if(!down.axis&&Math.hypot(dx,dy)>=4)down.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
@@ -298,8 +303,9 @@ window.addEventListener('touchmove',event=>{
 function finishCarouselTouch(event,cancelled=false){
   if(!down||down.source!=='touch')return;
   const touch=[...event.changedTouches].find(item=>item.identifier===down.id);if(!touch)return;
-  const moved=down.movedHorizontally;if(moved&&event.cancelable)event.preventDefault();
-  settleDrag({pointerId:touch.identifier,clientX:touch.clientX},cancelled);
+  const moved=down.movedHorizontally||Math.hypot(touch.clientX-down.x,touch.clientY-down.y)>4;
+  if(moved&&event.cancelable)event.preventDefault();
+  settleDrag({pointerId:touch.identifier,clientX:touch.clientX,clientY:touch.clientY},cancelled);
 }
 window.addEventListener('touchend',event=>finishCarouselTouch(event),{capture:true,passive:false});
 window.addEventListener('touchcancel',event=>finishCarouselTouch(event,true),{capture:true,passive:false});
@@ -315,7 +321,7 @@ carousel.addEventListener('click',event=>{
   if(suppressClick){suppressClick=false;return;}
   const offset=offsetFor(Number(card.dataset.carouselSlot),carouselPosition);
   if(Math.abs(offset)>.5)return;
-  if(card.dataset.device==='cat')location.hash='prepare';
+  if(card.dataset.device==='cat'&&card.hasAttribute('data-hotspot'))location.hash='prepare';
 });
 renderCarousel();
 // Shared prototype hint: every active screen exposes all of its actionable targets.
