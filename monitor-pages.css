@@ -286,3 +286,10 @@
   width: 100%;
   transform: none;
 }
+
+/* Center the save confirmation on the photo in the moment viewer. */
+#monitor-album-item .monitor-dynamic-toast {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+}
