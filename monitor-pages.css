@@ -194,3 +194,7 @@
 #monitor-detail [id="node-1_4272"] > *,
 #monitor-detail [id="node-1_4306"] > *,
 #monitor-detail [data-node-id="1:4910"] > * { visibility:hidden; }
+
+/* Keep the fence event image visible while its replay is paused. */
+.monitor-fence-paused-picture { pointer-events:none; z-index:3; }
+.monitor-fence-paused-picture[hidden] { display:none !important; }

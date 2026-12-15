@@ -191,6 +191,16 @@ export function mountMonitorPages(){
     list: phone.querySelector('#monitor-music [data-node-id="97:62972"]')?.innerHTML,
     single: phone.querySelector('#monitor-music-single [data-node-id="97:65964"]')?.innerHTML,
   };
+  // Preserve the fence-event picture when playback enters the paused screen.
+  const fenceSource = phone.querySelector('#monitor-event-next [data-node-id="97:59286"]');
+  const fencePausedPage = phone.querySelector('#monitor-event-ended .monitor-scroll');
+  if (fenceSource && fencePausedPage) {
+    const picture = fenceSource.cloneNode(true);
+    picture.classList.add('monitor-fence-paused-picture');
+    picture.setAttribute('aria-hidden', 'true');
+    picture.hidden = true;
+    fencePausedPage.append(picture);
+  }
   const detail = phone.querySelector('#monitor-detail');
   // Keep the report duration exactly as exported from the design, including its lettering.
   const sleepDuration = detail.querySelector('[data-node-id="95:34643"]');
@@ -657,14 +667,22 @@ export function mountMonitorPages(){
           axis.setAttribute('aria-valuenow', String(Math.round(offset)));
           return offset;
         };
+        const originalStrip = strip.innerHTML;
+        const fenceStrip = route === 'monitor-event-ended'
+          ? phone.querySelector('#monitor-event-next [data-node-id="97:56119"]')?.innerHTML : null;
         axis.restoreTimeline = () => {
           const state = readMonitorState();
-          move((state.replayOffset || 0) + 5 - replayProgress(state) * 10);
+          const fence = state.selectedEvent === 1;
+          if (fenceStrip && axis.dataset.timelineEvent !== String(fence)) {
+            strip.innerHTML = fence ? fenceStrip : originalStrip;
+            axis.dataset.timelineEvent = String(fence);
+          }
+          move((state.replayOffset || 0) + (fence ? -23 * replayProgress(state) : 5 - replayProgress(state) * 10));
         };
         axis.moveTimeline = move;
         axis.addEventListener('pointerdown', event => {
           const state = readMonitorState();
-          drag = { x: event.clientX, offset: (state.replayOffset || 0) + 5 - replayProgress(state) * 10, progress: replayProgress(state) };
+          drag = { x: event.clientX, offset: (state.replayOffset || 0) + (state.selectedEvent === 1 ? -23 * replayProgress(state) : 5 - replayProgress(state) * 10), progress: replayProgress(state) };
           axis.dataset.dragging = 'true';
           axis.setPointerCapture(event.pointerId);
         });
@@ -678,12 +696,12 @@ export function mountMonitorPages(){
           const scale = document.getElementById('phone').getBoundingClientRect().width / 375;
           const state = readMonitorState();
           const delta = (event.clientX - drag.x) / scale;
-          const progress = Math.max(0, Math.min(1, drag.progress - delta / 10));
+          const progress = Math.max(0, Math.min(1, drag.progress - delta / (state.selectedEvent === 1 ? 23 : 10)));
           const video = replayVideo();
           const duration = video && Number.isFinite(video.duration) ? Math.min(video.duration, 2) : (state.replayDuration || 0) / 1000;
           if (video && duration) video.currentTime = progress * duration;
           updateMonitorState({ replayElapsed: progress * duration * 1000, replayFinished: false });
-          move((state.replayOffset || 0) + 5 - progress * 10);
+          move((state.replayOffset || 0) + (state.selectedEvent === 1 ? -23 * progress : 5 - progress * 10));
           delete axis.dataset.dragging;
           drag = null;
         };
@@ -928,6 +946,8 @@ export function refreshMonitorScreen(route) {
   const page = document.getElementById(route);
   if (!page) return;
   const state = readMonitorState();
+  const fencePausedPicture = page.querySelector('.monitor-fence-paused-picture');
+  if (fencePausedPicture) fencePausedPicture.hidden = state.selectedEvent !== 1;
   page.querySelectorAll('.monitor-privacy-layer').forEach(layer => { layer.hidden = state.privacy !== 'blur'; });
   if (['monitor-control', 'monitor-record-confirm', 'monitor-recording', 'monitor-record-saved', 'monitor-capture'].includes(route)) {
     page.querySelectorAll('[data-node-id$="622:80887"] img').forEach(icon => {
@@ -1165,7 +1185,7 @@ export function enterMonitorScreen(route) {
           if (!video.paused && !video.seeking && video.currentTime >= Math.min(video.duration, 2)) { video.pause(); video.dispatchEvent(new Event('ended')); return; }
           const state = readMonitorState();
           const axis = document.querySelector(`#${route} [aria-label="拖动时间轴"]`);
-          if (axis && !axis.dataset.dragging) axis.moveTimeline?.((state.replayOffset || 0) + 5 - replayProgress(state) * 10);
+          if (axis && !axis.dataset.dragging) axis.moveTimeline?.((state.replayOffset || 0) + (state.selectedEvent === 1 ? -23 * replayProgress(state) : 5 - replayProgress(state) * 10));
           if (!video.paused && !video.seeking && timestamp - lastSaved >= 250) {
             updateMonitorState({ replayElapsed: video.currentTime * 1000, replayDuration: Math.min(video.duration, 2) * 1000 });
             lastSaved = timestamp;
