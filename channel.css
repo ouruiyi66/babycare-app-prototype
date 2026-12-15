@@ -51,3 +51,6 @@
 .scene-record-start:active { background: #e6e6e6; }
 /* Keep the copied page, including its fixed footer, beneath the scrim and sheet. */
 #scene-action-sheet .channel-underlay { isolation: isolate; z-index: 0; }
+
+/* Keep the scene creation back target above the fixed header and visual layers. */
+#scene-confirm > .scene-confirm-back { z-index: 20; }
