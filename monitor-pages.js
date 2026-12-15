@@ -110,6 +110,10 @@ function buildPage(route,[source,label]){
     const scroll = document.createElement('div');
     scroll.className = 'monitor-scroll';
     scroll.innerHTML = withIcons(templates[source]).replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');
+    if (route === 'monitor-album-grid') {
+      const header = scroll.querySelector('[data-node-id="100:69584"] img');
+      if (header) header.src = artwork('assets/monitor-album-header-clean.svg');
+    }
     if (route === 'monitor-report') {
       // Preserve the design's outlined number glyphs and small chart artwork.
       for (const [id, src, label, width, height] of [
