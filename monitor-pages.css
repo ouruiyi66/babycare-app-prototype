@@ -290,3 +290,6 @@
   bottom: auto;
   transform: translate(-50%, -50%);
 }
+
+/* The exported selection SVG contains a square stroke outside the circular control. */
+#monitor-album-manage [data-name="icon_16px/select"] img { clip-path: circle(50%); }
