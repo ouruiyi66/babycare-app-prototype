@@ -192,6 +192,16 @@ export function mountMonitorPages(){
     single: phone.querySelector('#monitor-music-single [data-node-id="97:65964"]')?.innerHTML,
   };
   const detail = phone.querySelector('#monitor-detail');
+  // Keep the report duration exactly as exported from the design, including its lettering.
+  const sleepDuration = detail.querySelector('[data-node-id="95:34643"]');
+  if (sleepDuration) {
+    const image = document.createElement('img');
+    image.src = artwork('assets/monitor-sleep-duration-figma.svg');
+    image.alt = '9 时 20 分';
+    image.width = 88;
+    image.height = 42;
+    sleepDuration.replaceChildren(image);
+  }
   const restrictDetail = event => {
     if (!event.target.closest('#monitor-detail')) return;
     const state = readMonitorState();

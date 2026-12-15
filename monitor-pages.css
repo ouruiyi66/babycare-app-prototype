@@ -57,10 +57,6 @@
 #monitor-detail [id="node-1_4302"] { background: url('assets/monitor/fullscreen-figma.svg') center / 32px 32px no-repeat; }
 #monitor-detail [id="node-1_4302"]::before, #monitor-detail [id="node-1_4302"]::after { content: none; }
 #monitor-detail [id="node-1_4302"] > .monitor-fullscreen-corner { visibility: hidden; }
-/* Source frame widths: 29 + 12 + 34 + 12 = 87px. */
-#monitor-detail [data-node-id="95:34644"] { width: 29px; flex: none; }
-#monitor-detail [data-node-id="95:34647"] { width: 34px; flex: none; }
-#monitor-detail [data-node-id="95:34645"], #monitor-detail [data-node-id="95:34648"] { width: 12px; flex: none; }
 .monitor-scroll { position: absolute; inset: 0; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
 .monitor-scroll::-webkit-scrollbar { display: none; }
 .monitor-page [data-node-id="97:53483"] { overflow-y: auto; overscroll-behavior: contain; }
