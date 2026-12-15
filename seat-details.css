@@ -21,14 +21,13 @@
 .seat-direction-option img { filter: brightness(0) invert(1); }
 .seat-direction-option.seat-direction-selected img { visibility: hidden; }
 .seat-direction-option.seat-direction-selected::before { content: ''; position: absolute; z-index: 1; width: 157px; height: 88px; left: -20px; top: -10px; background: url('assets/seat-direction-selected-figma.svg') center / 157px 88px no-repeat; pointer-events: none; }
-.seat-direction-option.seat-direction-selected[data-seat-direction="forward"]::before { transform: rotate(180deg); }
+.seat-direction-option.seat-direction-selected[data-seat-direction="forward"]::before { top: -30px; transform: rotate(180deg); }
 .seat-direction-option.seat-direction-selected[data-seat-direction="left"]::before { left: -54.5px; top: 14.5px; transform: rotate(-90deg); }
 .seat-direction-option.seat-direction-selected[data-seat-direction="right"]::before { left: -54.5px; top: 14.5px; transform: rotate(90deg); }
 .seat-direction-option p { visibility:hidden; }
 .seat-direction-label { position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; color:#666; white-space:nowrap; pointer-events:none; font:14px/1.5 'PingFang SC',sans-serif; }
 .seat-direction-option.seat-direction-selected .seat-direction-label { color:#fff; }
 /* The source SVG includes an uneven shadow margin; align text to its visible shape. */
-.seat-direction-option.seat-direction-selected[data-seat-direction="forward"] .seat-direction-label { transform:translateY(20px); }
 .seat-direction-option.seat-direction-selected[data-seat-direction="left"] .seat-direction-label { transform:translateX(-10px); }
 .seat-direction-option.seat-direction-selected[data-seat-direction="right"] .seat-direction-label { transform:translateX(10px); }
 .seat-rotation-quick p { left:0!important; top:0!important; width:100%!important; height:100%!important; display:flex; align-items:center; justify-content:center; color:#111!important; }
