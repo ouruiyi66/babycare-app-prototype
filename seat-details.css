@@ -65,7 +65,7 @@
 #seat-settings .seat-settings-card > div, #seat-settings .seat-settings-card > button { display:flex; align-items:center; justify-content:space-between; height:61px; padding:0; }
 #seat-settings .seat-settings-card > * > span { display:flex; align-items:center; gap:4px; float:none; line-height:21px; }
 #seat-settings .seat-settings-card i { display:block; width:12px; text-align:right; line-height:1; }
-.seat-unbind { display:block; width:327px; height:48px; border-radius:24px; background:#ebebeb; margin:24px auto 0; }
+.seat-unbind { display:grid; place-items:center; width:327px; height:48px; border-radius:24px; background:#ebebeb; margin:24px auto 0; }
 .seat-settings-scroll h2 { font-size:20px; margin:0 0 24px; }
 .seat-settings-card small { display:block; margin-top:5px; color:#999; font-size:12px; font-weight:400; }
 .seat-settings-description { color:#666; font-size:14px; line-height:21px; margin:0 0 16px; }
@@ -96,15 +96,5 @@
 #seat-detail .seat-buckle-animated{border-radius:5px;background:#e50046}
 #seat-detail .seat-buckle-animated::before,#seat-detail .seat-buckle-animated::after{display:none}
 #seat-detail .seat-buckle-animated>img{filter:brightness(0) invert(1)}
-
-/* The animated alert artwork blends its white canvas into the pale red label. */
-#seat-detail .seat-safety-motion{overflow:hidden;isolation:isolate;border-radius:7px!important;background:#f7e1e7}
-#seat-detail .seat-safety-motion .seat-safety-motion-image{position:absolute;left:-16.5px;top:-18.75px;width:133px;height:63px;max-width:none;mix-blend-mode:multiply;pointer-events:none}
-
-/* Show only the animated safety buckle, using the white alert background. */
-#seat-detail [data-node-id="52:23884"]{display:none!important}
-#seat-detail [data-node-id="52:23885"]{left:0!important;background:#fff!important;border-radius:7px!important;overflow:hidden}
-#seat-detail [data-node-id="I52:23885;1823:44125"]{background:transparent!important}
-#seat-detail :is([data-node-id="I52:23885;1823:44123"],[data-node-id="I52:23885;1823:44128"]){display:none}
 
 .seat-page .seat-tilt-frame { filter: url(#seat-tilt-edge-cleanup); }
