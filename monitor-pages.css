@@ -259,3 +259,23 @@
 #monitor-events [data-node-id="97:45059"]::-webkit-scrollbar { display: none; }
 #monitor-events .monitor-overview-event-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #monitor-events .monitor-overview-event-picture[hidden] { display: none; }
+
+/* Keep the original Figma age-label SVGs and text above each album photo. */
+#monitor-album [data-name="标签-弹窗标签"] {
+  left: auto !important;
+  right: 12px !important;
+  top: 12px !important;
+  z-index: 3;
+  opacity: 1;
+  white-space: nowrap;
+}
+#monitor-album [data-name="标签-弹窗标签"] > * { flex-shrink: 0; }
+#monitor-album [data-name="标签-弹窗标签"] p {
+  color: #f9f3ec;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 9px;
+  font-weight: 500;
+  line-height: normal;
+  white-space: nowrap;
+}
+#monitor-album [data-name="时间"] { z-index: 3; }
