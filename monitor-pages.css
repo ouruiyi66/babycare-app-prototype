@@ -198,3 +198,21 @@
 /* Keep the fence event image visible while its replay is paused. */
 .monitor-fence-paused-picture { pointer-events:none; z-index:3; }
 .monitor-fence-paused-picture[hidden] { display:none !important; }
+
+/* Full-screen camera controls: the SVG direction pad cannot blur its backdrop by itself. */
+#monitor-fullscreen [data-node-id="96:39508"] {
+  border-radius: 50%;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+#monitor-fullscreen [data-node-id="96:39521"],
+#monitor-fullscreen [data-node-id="96:39524"],
+#monitor-fullscreen [data-node-id="96:39527"],
+#monitor-fullscreen [data-node-id="96:39530"] {
+  border: 1px solid transparent;
+  background: linear-gradient(rgba(255,255,255,.15), rgba(255,255,255,.15)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.6), transparent 35%, transparent 64%, rgba(255,255,255,.6)) border-box;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  pointer-events: none;
+}
