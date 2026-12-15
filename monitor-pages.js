@@ -260,6 +260,11 @@ export function mountMonitorPages(){
   const floatingScreen = floatingSource.querySelector('[data-node-id="97:39918"]')?.cloneNode(true);
   const floatingWindow = floatingSource.querySelector('[data-node-id="97:39969"]')?.cloneNode(true);
   if (video && floatingScreen && floatingWindow) {
+    // Use the two distinct icons from the floating-window design.
+    const fullscreenIcon = floatingWindow.querySelector('[data-node-id="I97:39973;51:9238"] img');
+    const closeIcon = floatingWindow.querySelector('[data-node-id="97:39975"] img');
+    if (fullscreenIcon) fullscreenIcon.src = artwork('assets/monitor-floating-fullscreen-figma.svg');
+    if (closeIcon) closeIcon.src = artwork('assets/monitor-floating-close-figma.svg');
     floatingScreen.classList.add('monitor-floating-screen');
     floatingWindow.classList.add('monitor-floating-window');
     video.append(floatingScreen);
