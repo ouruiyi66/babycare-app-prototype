@@ -67,7 +67,7 @@ function applyCatArt(content){
  for(const id of ['32:2170','32:2307'])art(id,'cat-new-avatar.png');
  for(const id of ['32:3012','32:2519'])art(id,'cat-new-diary.png');
  art('32:3364','cat-new-growth.png');art('32:3395','cat-new-growth-head.png');art('32:3537','cat-new-weekly.png');
- art('32:1929','cat-new-growth-head.png');art('32:3834','cat-new-growth.png');art('32:4190','cat-new-growth.png');art('32:4476','cat-upgrade-transparent.lossless.webp');
+ art('32:1929','cat-new-growth-head.png');art('32:3834','cat-new-growth.png');art('32:4190','cat-new-growth.png');art('32:4476','cat-upgrade-box-v1.png');
  for(const id of ['32:2247','32:2384']){const el=node(content,id);if(!el)continue;art(id,'cat-new-main.png');Object.assign(el.style,{left:'48px',top:'240px',width:'280px',height:'400px'});}
  const bubbles=[
   [['32:2255','32:2392'],67,192,'得瑟',1],
