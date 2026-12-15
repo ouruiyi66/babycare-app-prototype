@@ -215,11 +215,14 @@ export function transitionSeatScreens(from,to,swap){
    swap();phone.dataset.seatMotion='entering';
    const product=document.querySelector('#seat-tilt [data-name="产品主视觉"]');
    if(!product)throw new Error('Seat artwork unavailable');
-   const still=product.querySelector('.seat-tilt-frame');still?.classList.add('seat-tilt-entry-still');
+   const still=product.querySelector('.seat-tilt-frame');
    tiltEntryUrl=URL.createObjectURL(blob);const image=document.createElement('img');image.className='seat-tilt-frame seat-tilt-entry-frame';image.alt='';image.src=tiltEntryUrl;product.append(image);
+   await new Promise((resolve,reject)=>{if(image.complete&&image.naturalWidth)resolve();else{image.onload=resolve;image.onerror=reject;}});
+   if(current!==motionToken)return;still?.classList.add('seat-tilt-entry-still');
    const controls=motionParts(to).filter(el=>el!==product&&!el.contains(product));
-   for(const el of controls){const opacity=Number(getComputedStyle(el).opacity);routeAnimations.push(el.animate([{opacity:0},{opacity:0,offset:.7},{opacity}],{duration:1100,fill:'both',easing:'ease-out'}));}
-   await new Promise(resolve=>setTimeout(resolve,935));
+   for(const el of controls){const opacity=Number(getComputedStyle(el).opacity);routeAnimations.push(el.animate([{opacity:0},{opacity:0,offset:.7},{opacity}],{duration:1540,fill:'both',easing:'ease-out'}));}
+   // The last frames blend into the exact still used by the tilt controls.
+   await new Promise(resolve=>setTimeout(resolve,1375));
    if(current!==motionToken)return;
    still?.classList.remove('seat-tilt-entry-still');const dissolve=image.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'});routeAnimations.push(dissolve);await dissolve.finished.catch(()=>{});
    await Promise.all(routeAnimations.map(a=>a.finished.catch(()=>{})));
