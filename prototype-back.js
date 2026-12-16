@@ -5,14 +5,18 @@ const temporaryRoutes = new Set([
   'monitor-album-downloading', 'monitor-album-downloaded', 'seat-marking', 'seat-marked',
   'scene-template-toast', 'scene-create-toast', 'scene-save-toast', 'scene-run-toast',
 ]);
+const catDiaryParents = ['cat-detail', 'cat-entry', 'cat-end'];
 // These pages can be reached through a different tab, dialog, or completion screen.
 // Back returns to the nearest valid parent, with the first entry as the deep-link fallback.
 const backParents = {
   'cat-detail': ['dashboard', 'profile-63523'],
-  'cat-history': ['cat-pet'],
+  'cat-diary': catDiaryParents,
+  'cat-pet': catDiaryParents,
+  'cat-history': catDiaryParents,
   'profile-63331': ['profile'],
   'profile-63344': ['profile'],
   'profile-63359': ['profile'],
+  'profile-63273': ['profile'],
   'profile-63283': ['profile-63201'],
   'monitor-events': ['monitor-detail'],
   'monitor-events-collapsed': ['monitor-detail'],
@@ -33,7 +37,7 @@ const parentByRoute = {
   'scene-notification-filled': 'scene-notification', 'scene-confirm': 'scene-named',
   'scene-edit': 'scene-detail', 'scene-reordered': 'scene-edit',
   'cat-entry': 'dashboard', 'cat-end': 'dashboard',
-  'cat-upgrade': 'cat-entry', 'cat-diary': 'cat-detail', 'cat-pet': 'cat-diary',
+  'cat-upgrade': 'cat-entry',
   'cat-calendar': 'cat-pet', 'cat-personality': 'cat-growth',
   'cat-share': 'cat-growth',
   'seat-detail': 'dashboard', 'seat-settings-baby': 'seat-settings',
