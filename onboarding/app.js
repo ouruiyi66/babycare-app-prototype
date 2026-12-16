@@ -52,7 +52,16 @@ let introArt=$('[data-node-id="57:14165"]',$('#intro'));introArt.innerHTML='<img
 $('[data-node-id="57:8658"]',$('#login')).style.visibility='hidden';$('[data-node-id="57:9360"]',$('#verify')).style.visibility='hidden';const phone=native('login','phone-field','请输入手机号码','tel'), code=native('verify','code-field','请输入验证码','text');code.maxLength=6;code.inputMode='numeric';
 const agreement=$('[data-node-id="57:13952"]',$('#login'));const originalCircle=$('[data-node-id="I57:13952;499:19221"]',agreement);originalCircle.style.visibility='hidden';const checkbox=document.createElement('button');checkbox.className='checkmark';checkbox.type='button';checkbox.setAttribute('role','checkbox');checkbox.setAttribute('aria-checked','false');checkbox.setAttribute('aria-label','同意用户协议与隐私政策');$('#login').append(checkbox);checkbox.onclick=()=>checkbox.setAttribute('aria-checked',checkbox.getAttribute('aria-checked')!=='true');
 hot('login','send-hotspot','获取验证码',()=>{if(checkbox.getAttribute('aria-checked')!=='true'){agreement.classList.remove('shake');void agreement.offsetWidth;agreement.classList.add('shake');return}if(!phone.value.trim()){phone.focus();return}phone.blur();$('[data-node-id="57:14085"] p',$('#verify')).textContent='已发送至 '+maskPhone(phone.value.trim());show('verify').then(()=>{if(!$('#verify').hidden)$('#modal').hidden=false})});$('#close').onclick=()=>{$('#modal').hidden=true};hot('verify','enter-hotspot','验证并登录',()=>{if(!code.value.trim()){code.focus();return}code.blur();if(sessionStorage.getItem('prototype-cat-bound')!=='1'&&sessionStorage.getItem('babycare-test:home-guide-seen')!=='1')sessionStorage.setItem('babycare-test:home-guide-pending','1');show('home')});
-function size(){if(document.activeElement.matches('input,textarea'))return;let scale=Math.min(window.innerWidth/375,window.innerWidth<=720?(window.visualViewport?.height||window.innerHeight)/812:1,1);$('#stage').style.transform=`scale(${scale})`;$('#viewport').style.width=375*scale+'px';$('#viewport').style.height=812*scale+'px'}size();window.addEventListener('resize',size);window.visualViewport?.addEventListener('resize',size);document.addEventListener('focusout',()=>requestAnimationFrame(size));
+function size(){
+ // The keyboard changes the visible area, so fit the artwork to the layout viewport.
+ const {clientWidth:width,clientHeight:height}=document.documentElement;
+ const scale=width<=720?Math.min(width/375,height/812,1):1;
+ $('#stage').style.transform=`scale(${scale})`;
+ $('#viewport').style.width=375*scale+'px';
+ $('#viewport').style.height=812*scale+'px';
+}
+size();
+window.addEventListener('resize',size);
 // Restore mask positioning emitted by the Figma design for compound artwork.
 document.querySelectorAll('[class*="mask-"]').forEach(el=>{for(const c of el.classList){if(c==='mask-no-repeat')el.style.maskRepeat='no-repeat';else if(c==='mask-no-clip')el.style.maskClip='no-clip';else if(c==='mask-alpha')el.style.maskMode='alpha';else if(c.startsWith('mask-position-['))el.style.maskPosition=c.slice(15,-1).replaceAll('_',' ');else if(c.startsWith('mask-size-['))el.style.maskSize=c.slice(11,-1).replaceAll('_',' ');}});
 // Deterministic page previews for design review.
