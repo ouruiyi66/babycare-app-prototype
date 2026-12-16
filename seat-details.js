@@ -123,8 +123,10 @@ function revealSeatClimate(route){
  image.style.visibility='';
  image.getAnimations().forEach(animation=>animation.cancel());
  if(!readSeatControls()[key]||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const from=key==='vent'?'translateY(3px) scale(.97)':'scale(.96)';
- image.animate([{opacity:0,transform:from},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:650,easing:'cubic-bezier(.2,.7,.25,1)'});
+ const keyframes=key==='vent'
+  ? [{opacity:0,transform:'translateY(3px) scale(.97)'},{opacity:1,transform:'translateY(0) scale(1)'}]
+  : [{opacity:0},{opacity:1}];
+ image.animate(keyframes,{duration:650,easing:'cubic-bezier(.2,.7,.25,1)'});
 }
 function paintSeatLevels(){const state=readSeatControls();for(const page of document.querySelectorAll('[data-seat-level-key]')){const level=Number(state[page.dataset.seatLevelKey]||0);page.querySelectorAll('[data-seat-level]').forEach(el=>{const selected=Number(el.dataset.seatLevel)===level;el.classList.toggle('seat-level-selected',selected);el.setAttribute('aria-pressed',String(selected));});const badge=page.querySelector('[data-seat-level-badge]');if(badge){badge.textContent=level?String(level):'';badge.style.visibility=level?'visible':'hidden';}const glow=page.querySelector('.seat-climate-effect');if(glow)glow.style.opacity=level?'1':'0';const toggle=page.querySelector('[data-seat-climate-toggle]');if(toggle){toggle.setAttribute('aria-pressed',String(level>0));toggle.setAttribute('aria-label',`${level?'关闭':'开启'}${page.dataset.seatLevelKey==='vent'?'通风':'加热'}`);}}}
 function setupSeatLevels(frame,built,page){const config=levelFrames[frame.id];if(!config)return;page.dataset.seatLevelKey=config.key;
@@ -163,7 +165,19 @@ export function mountSeatDetails(){
   setupSeatLevels(frame,built,page);setupSeatDirections(frame,built,page);
   const tiltButtons={'52:23762':['52:23766','52:23767'],'52:23793':['52:23797','52:23798'],'52:23824':['52:23828','52:23829']}[frame.id];
   if(tiltButtons)tiltButtons.forEach((id,index)=>{const el=built.elements.get(id);if(!el)return;delete el.dataset.seatRoute;el.classList.add('seat-action','seat-tilt-option');el.dataset.tiltDirection=index?'down':'up';el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',index?'按住下倾':'按住上倾');let pressed=false;const start=event=>{event.stopPropagation();if(pressed)return;pressed=true;el.classList.add('is-pressed');animateSeatTilt(page.id,index?0:30);};const stop=()=>{if(!pressed)return;pressed=false;el.classList.remove('is-pressed');stopSeatTilt();};el.addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();el.setPointerCapture(event.pointerId);start(event);});el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',stop);el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();start(event);}});el.addEventListener('keyup',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();stop();}});el.addEventListener('blur',stop);el.addEventListener('click',event=>event.stopPropagation());});
-  if(frame.id==='52:23637'){const dim=built.elements.get('52:23664');const modal=built.elements.get('52:23665');for(const child of built.root.children){if(child!==dim&&child!==modal)child.inert=true;}modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');}
+  if(frame.id==='52:23637'){
+   const dim=built.elements.get('52:23664');
+   const modal=built.elements.get('52:23665');
+   const cancel=built.elements.get('I52:23665;3581:73330;3581:73319');
+   for(const child of built.root.children){if(child!==dim&&child!==modal)child.inert=true;}
+   dim.classList.add('seat-action');
+   dim.dataset.hotspot='';
+   modal.style.pointerEvents='auto';
+   modal.setAttribute('role','dialog');
+   modal.setAttribute('aria-modal','true');
+   wire(cancel,'seat-welcome','暂不开启');
+   cancel.dataset.overlayDismiss='';
+  }
   const indicator=document.createElement('div');indicator.className='home-indicator seat-indicator';page.append(indicator);fragment.append(page);
  }
  for(const [source,panelID,route,name] of [['52:23979','52:24090','seat-buckle-alert','安全卡扣告警'],['52:24091','52:24202','seat-leg-alert','支撑腿告警']]){

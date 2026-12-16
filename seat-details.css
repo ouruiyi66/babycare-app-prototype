@@ -1,5 +1,8 @@
-.seat-page{background:#f7f7f7;isolation:isolate}.seat-scroll{position:absolute;inset:0;overflow:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}.seat-scroll::-webkit-scrollbar{display:none}.seat-canvas{position:relative;width:375px;pointer-events:none}.seat-node{position:absolute;box-sizing:border-box;pointer-events:none;margin:0;padding:0;border:0}.seat-node>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;pointer-events:none}.seat-action{pointer-events:auto;cursor:pointer}.seat-action:focus-visible{outline:2px solid #e10042;outline-offset:2px}.seat-return-area{z-index:3}.seat-fixed-header{z-index:5}.seat-page.is-scrolled .seat-fixed-header{background:#f7f7f7e6;backdrop-filter:blur(12px)}.seat-indicator{z-index:20;pointer-events:none}.seat-dim{position:absolute;inset:0;background:#0009;pointer-events:none}.seat-dialog{position:absolute}.seat-spinner{animation:seat-loading-spin 2.4s linear infinite;transform-origin:center}@keyframes seat-loading-spin{to{transform:rotate(360deg)}}
+.seat-page{background:#f7f7f7;isolation:isolate}.seat-scroll{position:absolute;inset:0;overflow:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}.seat-scroll::-webkit-scrollbar{display:none}.seat-canvas{position:relative;width:375px;pointer-events:none}.seat-node{position:absolute;box-sizing:border-box;pointer-events:none;margin:0;padding:0;border:0}.seat-node>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;pointer-events:none}.seat-action{pointer-events:auto;cursor:pointer}.seat-action:focus-visible{outline:2px solid #e10042;outline-offset:2px}.seat-return-area{z-index:3}.seat-fixed-header{z-index:5}.seat-page.is-scrolled .seat-fixed-header{background:#f7f7f7e6;backdrop-filter:blur(12px)}.seat-indicator{z-index:20;pointer-events:none}.seat-dim{position:absolute;inset:0;background:#0009;pointer-events:none}.seat-dialog{position:absolute}.seat-spinner{animation:seat-loading-spin 3.2s linear infinite;transform-origin:center}@keyframes seat-loading-spin{to{transform:rotate(360deg)}}
 .seat-external-switch { z-index: 8; padding: 0; border-radius: 999px; background: #ebebeb; box-shadow: inset 0 0 0 1px rgba(190,190,190,.2); transition: background-color .24s ease; }
+/* The back arrow occupies the first 24px of its exported 72px artwork. */
+#seat-detail [data-node-id="I52:23968;3645:78278"] { width: 24px !important; }
+#seat-detail [data-node-id="I52:23968;3645:78278"] > img { width: auto; }
 .seat-buckle-animated { overflow:hidden; border-radius:0; background:linear-gradient(to right, transparent 5px, #fff 5px, #fff calc(100% - 5px), transparent calc(100% - 5px)); }
 .seat-buckle-animated::before, .seat-buckle-animated::after { content:''; position:absolute; top:0; width:5px; height:25px; background-size:100% 100%; pointer-events:none; }
 .seat-buckle-animated::before { left:0; background-image:url('assets/seat-buckle-left.svg'); }
@@ -101,10 +104,16 @@
 .seat-page .seat-tilt-frame { filter: url(#seat-tilt-edge-cleanup); }
 
 /* Restore the original animated, white safety-buckle label. */
-#seat-detail .seat-safety-motion{overflow:hidden;isolation:isolate;border-radius:7px!important;background:#f7e1e7}
+#seat-detail .seat-safety-motion{overflow:hidden;isolation:isolate;background:#f7e1e7}
 #seat-detail .seat-safety-motion .seat-safety-motion-image{position:absolute;left:-16.5px;top:-18.75px;width:133px;height:63px;max-width:none;mix-blend-mode:multiply;pointer-events:none}
 #seat-detail [data-node-id="52:23884"]{display:none!important}
-#seat-detail [data-node-id="52:23885"]{left:0!important;background:#fff!important;border-radius:7px!important;overflow:hidden}
+#seat-detail [data-node-id="52:23885"] {
+  left: 0 !important;
+  background: #fff !important;
+  border-radius: 0 !important;
+  overflow: hidden;
+  mask: url('assets/seat-buckle-background.svg') center / 100% 100% no-repeat;
+}
 #seat-detail [data-node-id="I52:23885;1823:44125"]{background:transparent!important}
 #seat-detail :is([data-node-id="I52:23885;1823:44123"],[data-node-id="I52:23885;1823:44128"]){display:none}
 

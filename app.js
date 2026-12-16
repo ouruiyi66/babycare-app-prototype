@@ -226,7 +226,9 @@ function render(afterSeatExit=false){
   if(canAnimate && !slide && !connectionFade && bindingSteps.includes(route) && (bindingSteps.includes(tabFrom)||route==='found')){
     page.animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out'});
   }
-  if(hasRendered&&tabFrom!==route&&!afterSeatExit)animateOverlayEntry(page,route);
+  // The privacy sheet opens from a hashchange event. Only a literal true signals a completed transition.
+  const animateEntry=route==='monitor-privacy-select'?afterSeatExit!==true:!afterSeatExit;
+  if(hasRendered&&tabFrom!==route&&animateEntry)animateOverlayEntry(page,route);
   hasRendered=true;
   if(route==='cat-entry'&&sessionStorage.getItem('babycare-test:cat-upgrade-seen')!=='1'){
     setTimeout(()=>{if(location.hash==='#cat-entry'&&sessionStorage.getItem('babycare-test:cat-upgrade-seen')!=='1'){sessionStorage.setItem('babycare-test:cat-upgrade-seen','1');location.hash='cat-upgrade';}},250);

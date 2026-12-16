@@ -1,6 +1,7 @@
 import {artwork,withIcons} from './embedded-art.js';
 import templates from './monitor-templates.js?v=mobile-opt-1';
 import { readMonitorState, updateMonitorState } from './monitor-state.js';
+import { mountMonitorEventTimeline } from './monitor-event-timeline.js';
 
 // Source frames remain independent: states are not flattened into screenshots.
 const frames = {
@@ -745,7 +746,7 @@ export function mountMonitorPages(){
   const imageSlot = events.querySelector('[data-node-id="I97:45057;6372:251318"]');
   const overviewVideo = document.createElement('video');
   overviewVideo.className = 'monitor-overview-event-video';
-  overviewVideo.src = 'assets/monitor/event-replay.mp4';
+  overviewVideo.src = 'assets/monitor/event-cry-segment.mp4';
   overviewVideo.preload = 'none';
   overviewVideo.muted = true;
   overviewVideo.playsInline = true;
@@ -754,47 +755,23 @@ export function mountMonitorPages(){
   const playControl = events.querySelector('[data-node-id="I97:45086;173:20683"]');
   const playIcon = playControl?.querySelector('[id="node-23_13425"]');
   const originalPlayIcon = playIcon?.innerHTML;
-  const timeline = events.querySelector('[data-node-id="I97:45086;7247:47704"]');
-  const movingTimeline = timeline ? [...timeline.querySelectorAll('[data-node-id]')].filter(node => /;173:206(27|60|61|62|63|64|65|66|67|69)$|;7247:48558$|;7988:112273$/.test(node.dataset.nodeId)) : [];
-  let overviewPlaying = false, overviewPosition = 0, overviewTick = 0, overviewLast = 0, overviewEvent = null;
+  const axis = events.querySelector('[data-node-id="I97:45086;7247:47704"]');
+  const timeline = mountMonitorEventTimeline(axis, overviewVideo, () => setOverviewPlaying(false));
+  let overviewPlaying = false, overviewEvent = null;
   const paintOverview = () => {
     if (playIcon) playIcon.innerHTML = overviewPlaying ? '<svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M11 8v16M21 8v16" stroke="#111" stroke-width="4" stroke-linecap="round"/></svg>' : originalPlayIcon;
     if (playControl) playControl.setAttribute('aria-label', overviewPlaying ? '暂停' : '播放');
-    movingTimeline.forEach(node => { node.style.translate = `${-overviewPosition}px 0`; });
     overviewPosters.forEach(({ row }, index) => {
       row.parentElement.style.border = index === overviewEvent ? '1px solid #e1004240' : '1px solid transparent';
     });
   };
-  const tickOverview = now => {
-    if (!overviewPlaying || location.hash !== '#monitor-events') { overviewLast = 0; return; }
-    if (overviewLast) overviewPosition = (overviewPosition + Math.min(now - overviewLast, 100) * .012) % 240;
-    overviewLast = now;
-    movingTimeline.forEach(node => { node.style.translate = `${-overviewPosition}px 0`; });
-    overviewTick = requestAnimationFrame(tickOverview);
-  };
   const setOverviewPlaying = playing => {
     overviewPlaying = playing && overviewEvent !== null;
-    overviewLast = 0;
-    cancelAnimationFrame(overviewTick);
-    if (overviewPlaying && overviewEvent === 0) overviewVideo.play().catch(() => {});
-    else overviewVideo.pause();
+    timeline.setPlaying(overviewPlaying);
     paintOverview();
-    if (overviewPlaying) overviewTick = requestAnimationFrame(tickOverview);
   };
-  overviewVideo.addEventListener('playing', () => {
-    if (overviewPlaying && overviewEvent === 0) overviewVideo.hidden = false;
-  });
-  overviewVideo.addEventListener('ended', () => setOverviewPlaying(false));
-  overviewVideo.addEventListener('error', () => { overviewVideo.hidden = true; });
-
   const showOverviewEvent = index => {
-    if (overviewEvent !== index) {
-      overviewVideo.pause();
-      overviewVideo.hidden = true;
-      if (overviewVideo.readyState > 0) overviewVideo.currentTime = 0;
-    }
     overviewEvent = index;
-    overviewPosition = (index ?? 0) * 24;
     const { picture } = overviewPosters[index ?? 0];
     const showPicture = () => {
       if (overviewEvent !== index || picture.parentElement === imageSlot) return;
@@ -812,6 +789,7 @@ export function mountMonitorPages(){
       if (!picture.hasAttribute('src')) picture.src = source;
     }
     const available = visibleOverviewEvents();
+    timeline.refresh(available.includes(0));
     if (available.includes(overviewEvent)) return;
     const { selectedEvent } = readMonitorState();
     showOverviewEvent(available.includes(selectedEvent) ? selectedEvent : (available[0] ?? null));
@@ -820,6 +798,7 @@ export function mountMonitorPages(){
   const selectOverviewEvent = index => {
     if (!visibleOverviewEvents().includes(index)) return;
     showOverviewEvent(index);
+    timeline.select(index);
     updateMonitorState({ selectedEvent: index });
     setOverviewPlaying(true);
   };

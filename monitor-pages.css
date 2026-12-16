@@ -266,6 +266,9 @@
 
 /* Keep replay controls in place while the event list scrolls independently. */
 #monitor-events .monitor-scroll { overflow: hidden; }
+#monitor-events [role="slider"] { touch-action: pan-y; cursor: ew-resize; user-select: none; }
+#monitor-events .monitor-overview-track { position: absolute; inset: 0; pointer-events: none; }
+
 #monitor-events [data-node-id="97:45273"] { height: 100% !important; }
 #monitor-events [data-node-id="97:45059"] { bottom: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 20px; }
 #monitor-events [data-node-id="97:45059"]::-webkit-scrollbar { display: none; }

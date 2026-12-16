@@ -23,6 +23,12 @@ export function hasOverlayMotion(route){return Boolean(definitions[route]);}
 export function animateOverlayEntry(page,route){
   const def=definitions[route];if(!def||!page||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const backdrop=byId(page,def[0]),panel=byId(page,def[1]);
+  if(route==='monitor-privacy-select'){
+    const options={duration:320,easing:'cubic-bezier(.2,.8,.25,1)'};
+    if(backdrop)backdrop.animate([{opacity:0},{opacity:getComputedStyle(backdrop).opacity}],options);
+    panel?.animate([{translate:'0 100%'},{translate:'0 0'}],options);
+    return;
+  }
   const options={duration:250,easing:'cubic-bezier(.2,.7,.25,1)'};
   backdrop?.animate([{opacity:0},{opacity:1}],options);
   panel?.animate(def[3]==='center'?[{opacity:0,scale:'.97'},{opacity:1,scale:'1'}]:[{translate:'0 28px',opacity:0},{translate:'0 0',opacity:1}],options);
@@ -92,9 +98,11 @@ export function mountOverlayDismiss(getAssistantSidebarOrigin) {
     const def = definitions[page.id];
     if (!def) return;
     const shade = byId(page,def[0]);
-    if (!shade || !(event.target === shade || shade.contains(event.target))) return;
+    const panel = byId(page,def[1]);
+    const dismissControl = event.target.closest('[data-overlay-dismiss]');
+    if (!shade?.contains(event.target) && !(dismissControl && panel?.contains(dismissControl))) return;
     event.preventDefault(); event.stopImmediatePropagation();
     const destination = page.id === 'scene-action-sheet' && priorRoute && priorRoute !== page.id ? priorRoute : def[2];
-    closeMotion(page, shade, byId(page,def[1]), def[3], () => { location.hash = destination; });
+    closeMotion(page, shade, panel, def[3], () => { location.hash = destination; });
   }, true);
 }

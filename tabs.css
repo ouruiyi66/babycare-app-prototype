@@ -4,9 +4,37 @@
 
 .scene-carousel{position:absolute;left:0;top:118px;width:375px;height:336px;touch-action:pan-y;outline:none}.scene-carousel:focus-visible{outline:2px solid #e10042;outline-offset:-3px;border-radius:24px}.scene-carousel .scene-banner{transition:none;user-select:none;will-change:transform}.scene-carousel.dragging .scene-banner{transition:none}.scene-page-indicator:before{transform:translateX(var(--scene-indicator-x,0));transition:transform .3s ease}
 
-.updated-scene-strip{position:absolute;left:16px;top:246px;z-index:1;width:230px;height:46px}.updated-strip-outing,.updated-strip-wash{display:flex;align-items:center;gap:8px;padding:7px 17px;border:1px solid white;border-radius:26px;backdrop-filter:blur(10px);background:#ffffff26}.updated-strip-outing{width:194px}.updated-strip-wash{width:122px;gap:4px}.updated-strip-device{width:28px;height:28px;object-fit:contain;flex:none}.updated-strip-dots,.updated-strip-arrow{width:20px;height:20px;flex:none}.updated-strip-dots{margin-left:-8px}.updated-strip-arrow{margin-left:-4px}
-
-.updated-strip-sleep{display:flex;align-items:center;gap:8px;padding:7px 17px;border:1px solid white;border-radius:26px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);background:#ffffff26}.updated-strip-outing{width:138px}.updated-strip-sleep .updated-strip-dots{margin-left:-8px;margin-right:-8px}.updated-strip-sleep .updated-strip-arrow{margin-left:-4px}.updated-strip-sleep .updated-strip-device{flex:none}
+.updated-scene-strip {
+  position:absolute;
+  left:16px;
+  top:246px;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:230px;
+  height:46px;
+  padding:7px 17px;
+  border-radius:26px;
+  background:rgb(255 255 255 / .15);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+}
+/* Render the 1px inside stroke where the Figma gradient has visible stops. */
+.updated-scene-strip::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  padding:1px;
+  border-radius:inherit;
+  background:linear-gradient(158deg, rgb(255 255 255 / .6) 14.8%, transparent 41.2% 67.5%, rgb(255 255 255 / .6));
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  pointer-events:none;
+}
+.updated-strip-outing{width:138px}.updated-strip-wash{width:122px;gap:4px}.updated-strip-device{width:28px;height:28px;object-fit:contain;flex:none}.updated-strip-dots,.updated-strip-arrow{width:20px;height:20px;flex:none}.updated-strip-dots{margin-left:-8px}.updated-strip-arrow{margin-left:-4px}
 
 .updated-strip-sleep .updated-strip-start{width:68px;display:flex;align-items:center;gap:4px;flex:none}.updated-strip-sleep .updated-strip-start>.updated-strip-device{margin-right:-4px}.updated-strip-sleep .updated-strip-end{width:48px;display:flex;align-items:center;flex:none}.updated-strip-sleep .updated-strip-dots,.updated-strip-sleep .updated-strip-arrow{margin:0}
 /* The moving indicator sits behind the existing, clickable tab icons. */
@@ -32,4 +60,4 @@
 .scene-banner:before{content:"";position:absolute;inset:auto 0 0;height:90px;background:linear-gradient(transparent,rgba(0,0,0,.28));pointer-events:none;z-index:1}.scene-device-strip{z-index:2;background:rgba(25,25,25,.24);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 
 /* Match the selected Figma banner crop and shading. */
-.scene-art-right:before{display:none}.scene-art-right:after{background:linear-gradient(to bottom,#4b4b4b 0%,transparent 41.24%),linear-gradient(to right,rgba(0,0,0,.28),transparent 38%)}
+.scene-art-center:before,.scene-art-right:before{display:none}.scene-art-right:after{background:linear-gradient(to bottom,#4b4b4b 0%,transparent 41.24%),linear-gradient(to right,rgba(0,0,0,.28),transparent 38%)}
