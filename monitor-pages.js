@@ -91,6 +91,62 @@ const musicTimerOptions = [
   ['99:66867', 10], ['99:66868', 20], ['99:66869', 30],
   ['99:66870', 45], ['99:66871', 60], ['99:66873', 'sleep'],
 ];
+const musicModes = {
+  single: { label: '单曲循环', next: 'list' },
+  list: { label: '列表循环', next: 'shuffle' },
+  shuffle: { label: '随机播放', next: 'single' },
+};
+const musicTracks = [
+  ['乖宝宝快睡觉', '小小摇篮', '小星星晚安', '月亮船', '梦中的摇篮', '晚安宝贝'],
+  ['两只老虎', '小兔子乖乖', '小星星', '拔萝卜', '小鸭子', '数鸭子'],
+  ['小熊的晚安', '月亮的故事', '小兔找星星', '云朵旅行记', '森林里的朋友', '勇敢的小象'],
+];
+const musicPreviewDuration = 12000;
+let musicPlaybackTimer;
+let musicPlaybackEndsAt;
+let musicPreviewRemaining = musicPreviewDuration;
+
+function stopMusicPreview() {
+  clearTimeout(musicPlaybackTimer);
+  musicPlaybackTimer = undefined;
+  musicPreviewRemaining = musicPreviewDuration;
+}
+
+function refreshMusicPreview() {
+  const route = location.hash.slice(1);
+  if (route === 'monitor-detail' || route.startsWith('monitor-music')) refreshMonitorScreen(route);
+}
+
+function startMusicPreview(index, duration = musicPreviewDuration) {
+  stopMusicPreview();
+  updateMonitorState({ musicTrack: index });
+  musicPlaybackEndsAt = Date.now() + duration;
+  // The prototype has no song audio, so the preview clock simulates track completion.
+  musicPlaybackTimer = setTimeout(() => {
+    const { musicCategory, musicTrack, musicLoop } = readMonitorState();
+    const trackCount = (musicTracks[musicCategory] ?? musicTracks[0]).length;
+    let next = musicTrack;
+    if (musicLoop === 'shuffle') {
+      next = (musicTrack + 1 + Math.floor(Math.random() * (trackCount - 1))) % trackCount;
+    } else if (musicLoop !== 'single') {
+      next = (musicTrack + 1) % trackCount;
+    }
+    startMusicPreview(next);
+  }, duration);
+  refreshMusicPreview();
+}
+
+function toggleMusicPreview(index) {
+  const current = readMonitorState().musicTrack === index;
+  if (current && musicPlaybackTimer !== undefined) {
+    const remaining = Math.max(1, musicPlaybackEndsAt - Date.now());
+    stopMusicPreview();
+    musicPreviewRemaining = remaining;
+    refreshMusicPreview();
+    return;
+  }
+  startMusicPreview(index, current ? musicPreviewRemaining : musicPreviewDuration);
+}
 
 function toggleMusicTimer(value) {
   return updateMonitorState(state => {
@@ -124,32 +180,18 @@ function wireMusicTimerOptions(dialog, onSelect) {
   };
 }
 
-function mountMusicControls(page) {
-  const labels = [...page.querySelectorAll('p')];
-  const loopLabel = labels.find(el => ['列表循环', '单曲循环'].includes(el.textContent.trim()));
+function mountMusicControls(page, onCycle) {
+  const loopLabel = [...page.querySelectorAll('p')].find(el => ['列表循环', '单曲循环'].includes(el.textContent.trim()));
   if (!loopLabel) return;
   const loopButton = loopLabel.parentElement;
   const options = loopButton.parentElement;
   const timerLabel = [...options.querySelectorAll('p')].find(label => label !== loopLabel);
+  loopLabel.dataset.musicModeLabel = '';
   loopButton.classList.add('monitor-music-loop');
-  options.classList.add('monitor-music-options');
-  options.parentElement.classList.add('monitor-music-controls');
-  labels.find(el => el.textContent.trim() === '75%')?.parentElement.classList.add('monitor-music-volume');
-
-  const shuffle = document.createElement('button');
-  shuffle.type = 'button';
-  shuffle.className = 'monitor-music-shuffle';
-  shuffle.setAttribute('aria-label', '随机播放');
-  shuffle.disabled = true;
-  const art = document.createElement('img');
-  art.src = artwork('assets/monitor-music-shuffle.svg');
-  art.alt = '';
-  shuffle.append(art);
-  loopButton.after(shuffle);
+  if (onCycle) target(page, loopButton.dataset.nodeId, onCycle, loopLabel.textContent.trim());
 
   if (!timerLabel) return;
   timerLabel.dataset.musicTimerLabel = '';
-  timerLabel.parentElement.classList.add('monitor-music-timer-control');
   return timerLabel.parentElement;
 }
 
@@ -316,6 +358,7 @@ export function parkMonitorPages(route){
 }
 export function disposeMonitorPages(){
   clearTimeout(monitorTimer);cancelAnimationFrame(replayAnimation);
+  stopMusicPreview();
   pages.get('monitor-events')?.stopOverviewPlayback?.();
   if(sharedReplayVideo){sharedReplayVideo.pause();sharedReplayVideo.removeAttribute('src');sharedReplayVideo.load();sharedReplayVideo=null;}
   parkMonitorPages(null);pages.clear();loopIcons={};
@@ -492,6 +535,7 @@ export function mountMonitorPages(){
   loopIcons = {
     list: phone.querySelector('#monitor-music [data-node-id="97:62972"]')?.innerHTML,
     single: `<svg style="display:block;transform:translateY(-2px)" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="13.8203" cy="6.18359" r="3.5" fill="#666666"/><path d="M4.24609 10.1576C4.24609 8.31039 4.24609 6.82422 7.24609 6.82422H9.13734" stroke-width="1.2" stroke-linejoin="round" stroke="#666666"/><path d="M5.75391 13.1773H12.7539C15.1619 13.1773 15.6371 12.2198 15.7309 10.8867" stroke-width="1.2" stroke-linejoin="round" stroke="#666666"/><path d="M6.96354 14.8451L5.29688 13.1784L6.96354 11.5117" stroke-width="1.2" stroke-linejoin="round" stroke="#666666"/><path d="M13.7098 8.15625V4.79625L12.6778 5.22225L12.4258 4.53225L13.8778 3.95625H14.4958V8.15625H13.7098Z" fill="white"/></svg>`,
+    shuffle: `<svg width="16" height="16" viewBox="65 10.5 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M77.123 12.834L78.7897 14.5007L77.123 16.1673M77.123 20.834L78.7897 22.5007L77.123 24.1673M66.6602 14.5H68.1378C69.6029 14.5 70.9491 15.3061 71.641 16.5975M78.6602 22.5H77.1738C75.7141 22.5 74.3728 21.6969 73.6835 20.4102M66.6602 22.5H68.1223C69.5969 22.5 70.9519 21.6887 71.6483 20.3889L73.6721 16.6111C74.3684 15.3113 75.7234 14.5 77.198 14.5H78.6602" stroke="#666" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
   };
   // Preserve the fence-event picture when playback enters the paused screen.
   const fenceSource = phone.querySelector('#monitor-event-next [data-node-id="97:59286"]');
@@ -745,7 +789,14 @@ export function mountMonitorPages(){
   target(fence, '101:73117', () => go('monitor-tracking'), '关闭围栏编辑');
   for (const route of ['monitor-music', 'monitor-music-playing', 'monitor-music-single', 'monitor-music-timer', 'monitor-music-timed']) {
     const page = phone.querySelector(`#${route}`);
-    const timerButton = mountMusicControls(page);
+    const timerButton = mountMusicControls(page, () => {
+      const { musicLoop } = readMonitorState();
+      const next = (musicModes[musicLoop] ?? musicModes.list).next;
+      updateMonitorState({ musicLoop: next });
+      refreshMonitorScreen(route);
+      showMonitorToast(page, musicModes[next].label);
+    });
+    if (route === 'monitor-music-single') page.querySelector('[data-name="操作提示"]')?.remove();
     // Keep the original vector geometry; the Figma pin slots need an explicit size.
     const volumeLabel = [...page.querySelectorAll('p')].find(el => el.textContent.trim() === '75%');
     const volumeIcon = volumeLabel?.parentElement?.querySelector('[data-name="icon_32px/看护器功能"]');
@@ -786,28 +837,37 @@ export function mountMonitorPages(){
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); backdrop.click(); }
       });
     }
-    for (const text of ['列表循环', '单曲循环']) textTarget(page, text, () => {
-      const next = readMonitorState().musicLoop === 'single' ? 'list' : 'single';
-      updateMonitorState({ musicLoop: next }); refreshMonitorScreen(route);
-      showMonitorToast(page, next === 'single' ? '单曲循环' : '列表循环');
-    });
     if (timerButton) {
       target(page, timerButton.dataset.nodeId, openTimerDialog, '定时');
     }
     for (const [index, category] of ['摇篮曲', '欢快儿歌', '睡前小故事'].entries()) {
-      textTarget(page, category, () => { updateMonitorState({ musicCategory: index, musicTrack: 0 }); refreshMonitorScreen(route); });
+      textTarget(page, category, () => {
+        if (readMonitorState().musicCategory === index) return;
+        stopMusicPreview();
+        updateMonitorState({ musicCategory: index, musicTrack: 0 });
+        refreshMonitorScreen(route);
+      });
     }
     const originalTitles = ['乖宝宝快睡觉', 'The Walt Disney Company', 'Louis Vuitton', "McDonald's", 'General Electric', 'Apple'];
     page.querySelectorAll('p').forEach(element => {
       const index = originalTitles.indexOf(element.textContent.trim());
       if (index < 0 || element.dataset.nodeId === '95:34655') return;
       element.dataset.musicIndex = String(index);
-      const row = element.closest('[data-name="Component 37"]') || element.parentElement?.parentElement;
-      if (!row || row.dataset.musicBound) return;
+      const title = element.parentElement;
+      const content = index === 0 ? title.parentElement.parentElement : title.parentElement;
+      const row = content.parentElement;
+      if (row.dataset.musicBound) return;
       row.dataset.musicBound = 'true';
       row.querySelectorAll('[data-hotspot], [role="button"], a, button').forEach(control => {
         control.removeAttribute('data-hotspot'); control.removeAttribute('role'); control.removeAttribute('tabindex');
       });
+      const originalIcon = content.querySelector('[data-name="icon_20px/播放器"], [data-node-id="60:23495"]');
+      if (originalIcon) originalIcon.dataset.musicOriginalIcon = '';
+      const icon = document.createElement('span');
+      icon.className = 'monitor-music-play-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      content.append(icon);
+      target(page, row.dataset.nodeId ?? row.id, () => toggleMusicPreview(index), `播放${element.textContent.trim()}`);
     });
   }
   const timerOptions = phone.querySelector('#monitor-music-timer-options');
@@ -1338,7 +1398,10 @@ export function refreshMonitorScreen(route, page = document.getElementById(route
   }
   if (route === 'monitor-detail') {
     page.querySelectorAll('.monitor-floating-screen, .monitor-floating-window').forEach(element => { element.hidden = !state.floatingWindow; });
-    const subtitle=page.querySelector('[data-node-id="95:34654"] p'), title=page.querySelector('[data-node-id="95:34655"]');const tracks=[['乖宝宝快睡觉','小小摇篮','小星星晚安','月亮船','梦中的摇篮','晚安宝贝'],['两只老虎','小兔子乖乖','小星星','拔萝卜','小鸭子','数鸭子'],['小熊的晚安','月亮的故事','小兔找星星','云朵旅行记','森林里的朋友','勇敢的小象']];if(subtitle)subtitle.textContent=state.musicPlaying?'正在播放':'上次播放';if(title)title.textContent=tracks[state.musicCategory||0]?.[state.musicTrack||0]||'乖宝宝快睡觉';
+    const subtitle = page.querySelector('[data-node-id="95:34654"] p');
+    const title = page.querySelector('[data-node-id="95:34655"]');
+    if (subtitle) subtitle.textContent = musicPlaybackTimer !== undefined ? '正在播放' : '上次播放';
+    if (title) title.textContent = musicTracks[state.musicCategory]?.[state.musicTrack] ?? musicTracks[0][0];
     const switchNode = page.querySelector('[data-node-id="I95:34607;622:80894;622:80887"]');
     const switchImage = switchNode?.querySelector('img');
     const enabled = state.privacy !== 'off';
@@ -1460,6 +1523,19 @@ export function refreshMonitorScreen(route, page = document.getElementById(route
     }
   }
   if (route.startsWith('monitor-music')) {
+    const mode = Object.hasOwn(musicModes, state.musicLoop) ? state.musicLoop : 'list';
+    const modeLabel = page.querySelector('[data-music-mode-label]');
+    if (modeLabel && modeLabel.parentElement.dataset.musicMode !== mode) {
+      const control = modeLabel.parentElement;
+      control.dataset.musicMode = mode;
+      modeLabel.textContent = musicModes[mode].label;
+      if (control.matches('[role="button"]')) control.setAttribute('aria-label', modeLabel.textContent);
+      const icon = modeLabel.nextElementSibling;
+      if (icon && loopIcons[mode]) {
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = loopIcons[mode];
+      }
+    }
     const timerLabel = page.querySelector('[data-music-timer-label]');
     const timer = state.musicTimer;
     if (timerLabel) {
@@ -1470,21 +1546,29 @@ export function refreshMonitorScreen(route, page = document.getElementById(route
     page.refreshMusicTimerOptions?.(timer);
   }
   if (route.startsWith('monitor-music') && route !== 'monitor-music-timer-options') {
-    const loopLabel = [...page.querySelectorAll('p')].find(el => el.dataset.loopLabel || ['列表循环','单曲循环'].includes(el.textContent.trim()));
-    if (loopLabel) {
-      loopLabel.dataset.loopLabel=''; loopLabel.textContent = state.musicLoop === 'single' ? '单曲循环' : '列表循环'; loopLabel.parentElement?.setAttribute('aria-label', loopLabel.textContent);
-      const icon=loopLabel.nextElementSibling;
-      if(icon && loopIcons[state.musicLoop]) icon.innerHTML=loopIcons[state.musicLoop];
-    }
     const categories = ['摇篮曲', '欢快儿歌', '睡前小故事'];
-    const tracks = [
-      ['乖宝宝快睡觉', '小小摇篮', '小星星晚安', '月亮船', '梦中的摇篮', '晚安宝贝'],
-      ['两只老虎', '小兔子乖乖', '小星星', '拔萝卜', '小鸭子', '数鸭子'],
-      ['小熊的晚安', '月亮的故事', '小兔找星星', '云朵旅行记', '森林里的朋友', '勇敢的小象'],
-    ];
+    const tracks = musicTracks[state.musicCategory] ?? musicTracks[0];
     page.querySelectorAll('[data-music-index]').forEach(element => {
-      element.textContent = tracks[state.musicCategory || 0][Number(element.dataset.musicIndex)];
-      const row=element.closest('[data-music-bound]'); if(row){row.setAttribute('aria-selected', String(Number(element.dataset.musicIndex) === state.musicTrack));row.classList.toggle('monitor-track-selected', Number(element.dataset.musicIndex) === state.musicTrack);}
+      const index = Number(element.dataset.musicIndex);
+      const title = tracks[index];
+      if (element.textContent !== title) element.textContent = title;
+      const row = element.closest('[data-music-bound]');
+      if (!row) return;
+      const selected = index === state.musicTrack;
+      const playing = selected && musicPlaybackTimer !== undefined;
+      row.classList.toggle('monitor-track-selected', selected);
+      row.toggleAttribute('data-music-playing', playing);
+      row.setAttribute('aria-label', `${playing ? '暂停' : '播放'}${title}`);
+      const icon = row.querySelector('.monitor-music-play-icon');
+      const originalIcon = row.querySelector('[data-music-original-icon]');
+      icon.hidden = index !== 0 && !selected;
+      if (originalIcon) originalIcon.hidden = !icon.hidden;
+      const badge = row.querySelector('[data-name="标签-身份标签"]');
+      if (badge) {
+        badge.hidden = !selected;
+        const badgeLabel = badge.querySelector('p');
+        if (badgeLabel) badgeLabel.textContent = playing ? '当前' : '上次播放';
+      }
     });
     for (const element of page.querySelectorAll('p')) {
       const index = categories.indexOf(element.textContent.trim());
