@@ -50,12 +50,20 @@ const parentByGroup = {
   scene: 'scenes', cat: 'cat-detail', seat: 'seat-detail',
   monitor: 'monitor-detail', assistant: 'ai', profile: 'profile',
 };
-const entryRoutes = new Set(['home', 'dashboard', 'scenes', 'scenes-empty', 'profile', 'profile-empty']);
 const backControls = [
   '.flow-back', 'button.back', '.channel-back', '.detail-back-icon', '.seat-return-area',
   '[data-time-back]', '[data-device-back]', '.scene-device-back', '[data-seat-settings-back]',
   '[aria-label^="返回"]', '[data-name="icon_24px/箭头"]', '[data-name="icon_24px/返回"]',
 ].join(',');
+// In these screens the arrow is part of an image. The offsets locate the glyph within the image.
+const rasterBackArtwork = {
+  'scene-named': ['94:28701', 28, 66],
+  'scene-condition': ['94:28789', 28, 66],
+  'seat-welcome': ['I52:23584;3645:78431', 12, 12],
+  'seat-position': ['I52:24242;3645:78431', 12, 12],
+  'seat-marking': ['I52:24293;3645:78431', 12, 12],
+  'seat-marked': ['I52:24317;3645:78431', 12, 12],
+};
 const localDismiss = [
   '.scene-device-music .scene-device-music-shade',
   '.scene-device-actions [data-device-back]', '.scene-device-choice .scene-device-back',
@@ -150,12 +158,17 @@ export function createRouteHistory() {
 function findBackControl(page) {
   const frame = page.getBoundingClientRect();
   const scale = frame.width / page.offsetWidth;
-  for (const control of page.querySelectorAll(backControls)) {
+  const controls = [...page.querySelectorAll(backControls)];
+  const [artworkId, offsetX, offsetY] = rasterBackArtwork[page.id] || [];
+  const artwork = artworkId && page.querySelector(`[data-node-id="${artworkId}"] > img`);
+  if (artwork) controls.push(artwork);
+  for (const control of controls) {
     if (!visible(control)) continue;
     const box = control.getBoundingClientRect();
-    const left = (box.left + box.width / 2 - frame.left) / scale;
-    const top = (box.top + box.height / 2 - frame.top) / scale;
-    if (left >= 0 && left < 76 && top >= 24 && top < 110 && box.width / scale <= 92) {
+    const raster = control === artwork;
+    const left = (box.left - frame.left) / scale + (raster ? offsetX : box.width / scale / 2);
+    const top = (box.top - frame.top) / scale + (raster ? offsetY : box.height / scale / 2);
+    if (left >= 0 && left < 76 && top >= 24 && top < 110 && (raster || box.width / scale <= 92)) {
       return { control, left, top };
     }
   }
@@ -216,16 +229,10 @@ export function mountTopBack(stage, navigation, beforeBack) {
     page = next;
     if (overlay) return;
     const anchor = findBackControl(page);
-    // A first-level page reached by a direct link has no preceding in-app page.
-    if (!anchor && navigation.previous() < 0 && entryRoutes.has(page.id)) return;
-    const left = Math.max(0, (anchor?.left ?? 28) - 24);
-    const top = Math.max(0, (anchor?.top ?? 66) - 24);
-    const frame = page.getBoundingClientRect();
-    const scale = frame.width / page.offsetWidth;
-    const hit = document.elementFromPoint(frame.left + (left + 24) * scale, frame.top + (top + 24) * scale);
-    if (!anchor && hit?.closest('button, a[href], [role="button"], [data-hotspot]') &&
-        !hit.closest('[aria-label^="关闭"], .seat-return-area, .channel-dim, .assistant-sidebar-dim')) return;
-    original = anchor?.control.closest('button, [role="button"], [data-hotspot], a[href]');
+    if (!anchor) return;
+    const left = Math.max(0, anchor.left - 24);
+    const top = Math.max(0, anchor.top - 24);
+    original = anchor.control.closest('button, [role="button"], [data-hotspot], a[href]');
     if (original && original !== page && !original.matches('.seat-return-area')) {
       originalTabIndex = original.getAttribute('tabindex');
       original.tabIndex = -1;
