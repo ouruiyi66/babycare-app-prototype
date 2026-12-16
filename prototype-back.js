@@ -5,10 +5,21 @@ const temporaryRoutes = new Set([
   'monitor-album-downloading', 'monitor-album-downloaded', 'seat-marking', 'seat-marked',
   'scene-template-toast', 'scene-create-toast', 'scene-save-toast', 'scene-run-toast',
 ]);
-const monitorBackRoutes = {
-  'monitor-events': 'monitor-detail',
-  'monitor-events-collapsed': 'monitor-detail',
-  'monitor-detail': 'dashboard',
+// These pages can be reached through a different tab, dialog, or completion screen.
+// Back returns to the nearest valid parent, with the first entry as the deep-link fallback.
+const backParents = {
+  'cat-detail': ['dashboard', 'profile-63523'],
+  'cat-history': ['cat-pet'],
+  'profile-63331': ['profile'],
+  'profile-63344': ['profile'],
+  'profile-63359': ['profile'],
+  'profile-63283': ['profile-63201'],
+  'monitor-events': ['monitor-detail'],
+  'monitor-events-collapsed': ['monitor-detail'],
+  'monitor-detail': ['dashboard'],
+  'monitor-sleep': ['dashboard'],
+  'monitor-event-date': ['monitor-events', 'monitor-events-collapsed'],
+  'monitor-event-filter': ['monitor-events', 'monitor-events-collapsed'],
 };
 const parentByRoute = {
   prepare: 'home', scan: 'prepare', found: 'scan', connecting: 'found',
@@ -21,16 +32,15 @@ const parentByRoute = {
   'scene-device-state': 'scene-devices', 'scene-notification': 'scene-action-sheet',
   'scene-notification-filled': 'scene-notification', 'scene-confirm': 'scene-named',
   'scene-edit': 'scene-detail', 'scene-reordered': 'scene-edit',
-  'cat-entry': 'dashboard', 'cat-detail': 'dashboard', 'cat-end': 'dashboard',
+  'cat-entry': 'dashboard', 'cat-end': 'dashboard',
   'cat-upgrade': 'cat-entry', 'cat-diary': 'cat-detail', 'cat-pet': 'cat-diary',
-  'cat-calendar': 'cat-pet', 'cat-history': 'cat-pet', 'cat-personality': 'cat-growth',
+  'cat-calendar': 'cat-pet', 'cat-personality': 'cat-growth',
   'cat-share': 'cat-growth',
   'seat-detail': 'dashboard', 'seat-settings-baby': 'seat-settings',
   'seat-settings-alert': 'seat-settings', 'seat-settings-age': 'seat-settings',
   'monitor-album-date': 'monitor-album',
   'monitor-album-item': 'monitor-album', 'monitor-album-grid': 'monitor-album',
   'monitor-album-manage': 'monitor-album-grid', 'monitor-album-selected': 'monitor-album-manage',
-  'monitor-event-date': 'monitor-events', 'monitor-event-filter': 'monitor-events',
   'monitor-event-more': 'monitor-events',
   'monitor-report-info': 'monitor-report', 'monitor-tracking': 'monitor-settings',
   'monitor-fence': 'monitor-tracking', 'monitor-ai-care': 'monitor-settings',
@@ -86,11 +96,11 @@ export function createRouteHistory() {
     return index;
   }
 
-  function previous(from = index, destination) {
+  function previous(from = index, parents) {
     const current = entries[from]?.route;
     for (let step = entries[from]?.parent ?? -1; step >= 0; step = entries[step].parent) {
       const { route } = entries[step];
-      if (route && route !== current && !temporaryRoutes.has(route) && (!destination || route === destination)) return step;
+      if (route && route !== current && !temporaryRoutes.has(route) && (!parents || parents.includes(route))) return step;
     }
     return -1;
   }
@@ -169,15 +179,15 @@ export function mountTopBack(stage, navigation, beforeBack) {
       const control = [...page.querySelectorAll(selector)].find(visible);
       if (control) { control.click(); return; }
     }
-    const monitorDestination = monitorBackRoutes[page.id];
-    const target = navigation.previous(undefined, monitorDestination);
+    const parents = backParents[page.id];
+    const target = navigation.previous(undefined, parents);
     const destination = navigation.routeAt(target);
     if (destination) {
       beforeBack(page.id, destination);
       pendingBack = navigation.back(target);
       return;
     }
-    const fallback = monitorDestination || routeAttributes.map(attribute => original?.dataset[attribute]).find(Boolean) ||
+    const fallback = parents?.[0] || routeAttributes.map(attribute => original?.dataset[attribute]).find(Boolean) ||
       parentByRoute[page.id] || parentByGroup[page.id.split('-')[0]] || 'home';
     if (fallback !== page.id) {
       beforeBack(page.id, fallback);
