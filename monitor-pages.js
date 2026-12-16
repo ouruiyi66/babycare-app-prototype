@@ -1,7 +1,7 @@
 import {artwork,withIcons} from './embedded-art.js';
 import templates from './monitor-templates.js?v=mobile-opt-1';
 import { readMonitorState, updateMonitorState } from './monitor-state.js';
-import { mountMonitorEventTimeline } from './monitor-event-timeline.js';
+import { formatMonitorTime, mountMonitorEventTimeline } from './monitor-event-timeline.js';
 
 // Source frames remain independent: states are not flattened into screenshots.
 const frames = {
@@ -732,17 +732,28 @@ export function mountMonitorPages(){
     target(page, guideButtons[i - 1], i >= 4 ? endGuide : () => go(`monitor-guide-${i + 1}`), i === 4 ? '我知道啦' : '下一步');
   }
   const events = phone.querySelector('#monitor-events');
-  const overviewPosters = [
-    ['97:45061', 'assets/monitor/event-cry-poster.webp'],
-    ['97:45068', 'assets/monitor/event-fence-poster.webp'],
-    ['97:45075', 'assets/monitor/event-awake-poster.webp'],
-  ].map(([id, source]) => {
+  const imageSlot = events.querySelector('[data-node-id="I97:45057;6372:251318"]');
+  const overviewStamp = events.querySelector('[data-node-id="I97:45057;6372:251321"]');
+  const overviewEvents = [
+    { id: '97:45061', minute: 13 * 60 + 7, duration: 2500, clip: true, source: 'assets/monitor/event-cry-poster.webp' },
+    { id: '97:45068', minute: 13 * 60 + 5, duration: 3000, source: 'assets/monitor/event-fence-poster.webp' },
+    { id: '97:45075', minute: 13 * 60 + 11, duration: 3000, source: 'assets/monitor/event-awake-poster.webp' },
+  ].map(({ id, ...event }) => {
     const picture = new Image();
     picture.className = 'monitor-overview-event-picture';
     picture.alt = '';
-    return { row: events.querySelector(`[data-node-id="${id}"]`), picture, source };
+    return {
+      ...event,
+      row: events.querySelector(`[data-node-id="${id}"]`),
+      picture,
+      pictureReady: () => picture.complete && (!picture.naturalWidth || picture.parentElement === imageSlot),
+    };
   });
-  const imageSlot = events.querySelector('[data-node-id="I97:45057;6372:251318"]');
+  // Keep the same wake-up event consistent in the list, its sheets, and the device preview.
+  phone.querySelectorAll(
+    '[data-node-id="97:45083"], [data-node-id$=";97:45083"], [data-node-id="97:54552"], ' +
+    '[data-node-id="95:34627"], [data-node-id$=";95:34627"]'
+  ).forEach(time => { time.textContent = formatMonitorTime(overviewEvents[2].minute); });
   const overviewVideo = document.createElement('video');
   overviewVideo.className = 'monitor-overview-event-video';
   overviewVideo.src = 'assets/monitor/event-cry-segment.mp4';
@@ -755,12 +766,18 @@ export function mountMonitorPages(){
   const playIcon = playControl?.querySelector('[id="node-23_13425"]');
   const originalPlayIcon = playIcon?.innerHTML;
   const axis = events.querySelector('[data-node-id="I97:45086;7247:47704"]');
-  const timeline = mountMonitorEventTimeline(axis, overviewVideo, () => setOverviewPlaying(false));
+  const timeline = mountMonitorEventTimeline(axis, overviewVideo, overviewEvents, {
+    onSeekEvent(index) {
+      showOverviewEvent(index);
+      paintOverview();
+    },
+    onPlaybackEnd: () => setOverviewPlaying(false),
+  });
   let overviewPlaying = false, overviewEvent = null;
   const paintOverview = () => {
     if (playIcon) playIcon.innerHTML = overviewPlaying ? '<svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M11 8v16M21 8v16" stroke="#111" stroke-width="4" stroke-linecap="round"/></svg>' : originalPlayIcon;
     if (playControl) playControl.setAttribute('aria-label', overviewPlaying ? '暂停' : '播放');
-    overviewPosters.forEach(({ row }, index) => {
+    overviewEvents.forEach(({ row }, index) => {
       row.parentElement.style.border = index === overviewEvent ? '1px solid #e1004240' : '1px solid transparent';
     });
   };
@@ -769,9 +786,15 @@ export function mountMonitorPages(){
     timeline.setPlaying(overviewPlaying);
     paintOverview();
   };
+  const paintOverviewStamp = () => {
+    const { eventDate } = readMonitorState();
+    const { minute } = overviewEvents[overviewEvent ?? 0];
+    if (overviewStamp) overviewStamp.textContent = `${eventDate.replaceAll('-', '/')} ${formatMonitorTime(minute)}:00`;
+  };
   const showOverviewEvent = index => {
     overviewEvent = index;
-    const { picture } = overviewPosters[index ?? 0];
+    paintOverviewStamp();
+    const { picture } = overviewEvents[index ?? 0];
     const showPicture = () => {
       if (overviewEvent !== index || picture.parentElement === imageSlot) return;
       imageSlot.querySelector('img')?.remove();
@@ -780,22 +803,29 @@ export function mountMonitorPages(){
     if (picture.complete && picture.naturalWidth) showPicture();
     else picture.decode().then(showPicture, () => {});
   };
-  const visibleOverviewEvents = () => overviewPosters
+  const visibleOverviewEvents = () => overviewEvents
     .map(({ row }, index) => row.parentElement.hidden ? null : index)
     .filter(index => index !== null);
   events.refreshOverviewEvent = () => {
-    for (const { picture, source } of overviewPosters) {
+    for (const { picture, source } of overviewEvents) {
       if (!picture.hasAttribute('src')) picture.src = source;
     }
     const available = visibleOverviewEvents();
-    timeline.refresh(available.includes(0));
-    if (available.includes(overviewEvent)) return;
+    timeline.refresh(available);
+    if (available.includes(overviewEvent)) {
+      paintOverviewStamp();
+      return;
+    }
     const { selectedEvent } = readMonitorState();
-    showOverviewEvent(available.includes(selectedEvent) ? selectedEvent : (available[0] ?? null));
     setOverviewPlaying(false);
+    const index = available.includes(selectedEvent) ? selectedEvent : (available[0] ?? null);
+    showOverviewEvent(index);
+    timeline.select(index);
+    paintOverview();
   };
   const selectOverviewEvent = index => {
     if (!visibleOverviewEvents().includes(index)) return;
+    setOverviewPlaying(false);
     showOverviewEvent(index);
     timeline.select(index);
     updateMonitorState({ selectedEvent: index });
