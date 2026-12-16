@@ -394,7 +394,10 @@ window.addEventListener('touchend',event=>finishCarouselTouch(event),{capture:tr
 window.addEventListener('touchcancel',event=>finishCarouselTouch(event,true),{capture:true,passive:false});
 window.addEventListener('pointerup',event=>{if(event.pointerType!=='touch')settleDrag(event);},true);
 window.addEventListener('pointercancel',event=>{if(event.pointerType!=='touch')settleDrag(event,true);},true);
-carousel.addEventListener('lostpointercapture',event=>settleDrag(event,true));
+carousel.addEventListener('lostpointercapture',event=>{
+  // Safari releases a card's implicit touch capture before dispatching touchend.
+  if(event.target===carousel&&down?.source!=='touch')settleDrag(event,true);
+});
 window.addEventListener('blur',()=>settleDrag(null,true));
 carousel.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowRight'?1:-1);}else if(['Enter',' '].includes(event.key)){const card=event.target.closest('.device-card');if(card&&card.tagName!=='BUTTON'&&card.hasAttribute('data-hotspot')){event.preventDefault();card.click();}}});
 carousel.addEventListener('wheel',event=>{if(Math.abs(event.deltaX)>Math.abs(event.deltaY)&&Math.abs(event.deltaX)>15){event.preventDefault();if(!carousel.wheelLocked){move(event.deltaX>0?1:-1);carousel.wheelLocked=true;setTimeout(()=>carousel.wheelLocked=false,350);}}},{passive:false});
