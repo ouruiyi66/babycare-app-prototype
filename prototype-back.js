@@ -10,6 +10,7 @@ const catDiaryParents = ['cat-detail', 'cat-entry', 'cat-end'];
 // Back returns to the nearest valid parent, with the first entry as the deep-link fallback.
 const backParents = {
   'cat-detail': ['dashboard', 'profile-63523'],
+  'cat-preview': ['profile-63523'],
   'cat-diary': catDiaryParents,
   'cat-pet': catDiaryParents,
   'cat-history': catDiaryParents,

@@ -26,6 +26,7 @@ export function overallState(){return sessionStorage.getItem(BOUND)!=='1'?0:scen
 export function notePrototypeRoute(route){}
 export function resolvePrototypeRoute(route){
  const state=overallState();
+ if(route==='profile-64016')return 'cat-preview';
  if(route==='home'||route==='dashboard')return state>0?'dashboard':'home';
  if(route==='scenes'||route==='scenes-empty')return state>0?'scenes':'scenes-empty';
  if(route==='profile'||route==='profile-empty')return state>=1?'profile':'profile-empty';
