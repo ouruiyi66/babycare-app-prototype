@@ -317,6 +317,16 @@ function buildPage(route,[source,label]){
       const header = scroll.querySelector('[data-node-id="100:69584"] img');
       if (header) header.src = artwork('assets/monitor-album-header-clean.svg');
     }
+    if (route === 'monitor-album' || route === 'monitor-album-date') {
+      for (const oldBadge of scroll.querySelectorAll('[data-name="标签-弹窗标签"]')) {
+        const badge = new Image(52, 17);
+        badge.className = 'monitor-album-age-badge';
+        badge.src = artwork('assets/monitor/album-age-badge.svg');
+        badge.alt = '3个月9天';
+        badge.draggable = false;
+        oldBadge.replaceWith(badge);
+      }
+    }
     if (route === 'monitor-report') {
       // Preserve the design's outlined number glyphs and small chart artwork.
       for (const [id, src, label, width, height] of [

@@ -320,23 +320,13 @@
 }
 #monitor-album [data-node-id="100:69321"] { top: calc(var(--album-fade-height) + 8px); }
 
-/* Keep the original Figma age-label SVGs and text above each album photo. */
-#monitor-album [data-name="标签-弹窗标签"] {
-  left: auto !important;
-  right: 12px !important;
-  top: 12px !important;
+/* Align the age badge with the timestamp on the other side of each photo. */
+.monitor-album-age-badge {
+  position: absolute;
+  right: 12px;
+  top: 12px;
   z-index: 3;
-  opacity: 1;
-  white-space: nowrap;
-}
-#monitor-album [data-name="标签-弹窗标签"] > * { flex-shrink: 0; }
-#monitor-album [data-name="标签-弹窗标签"] p {
-  color: #f9f3ec;
-  font-family: 'PingFang SC', sans-serif;
-  font-size: 9px;
-  font-weight: 500;
-  line-height: normal;
-  white-space: nowrap;
+  pointer-events: none;
 }
 #monitor-album [data-name="时间"] { z-index: 3; }
 
