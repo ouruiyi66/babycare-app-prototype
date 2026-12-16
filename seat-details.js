@@ -297,6 +297,7 @@ function paintTiltSelection(){
  document.querySelectorAll('.seat-tilt-option').forEach(button=>{
   const disabled=tiltIndex===tiltLimits[button.dataset.tiltDirection];
   button.setAttribute('aria-disabled',String(disabled));
+  button.classList.toggle('is-pressed',!disabled&&tiltPress?.button===button);
   button.tabIndex=disabled?-1:0;
  });
 }
@@ -325,6 +326,7 @@ function wireTiltButton(button,route,direction){
   if(tiltPress?.button===button&&tiltPress.input===event.key){event.preventDefault();stopSeatTilt();}
  });
  button.addEventListener('blur',()=>{if(tiltPress?.button===button)stopSeatTilt();});
+ button.addEventListener('contextmenu',event=>event.preventDefault());
  button.addEventListener('click',event=>event.stopPropagation());
 }
 function showTiltFrame(route,index){
@@ -343,30 +345,33 @@ function updateSeatTilt(route,index){
 }
 function stopSeatTilt(){
  if(!tiltPress)return;
- const {button,frame}=tiltPress;
+ const {frame}=tiltPress;
  tiltPress=null;
  cancelAnimationFrame(frame);
- button.classList.remove('is-pressed');
+ paintTiltSelection();
  writeSeatControls({tiltIndex});
 }
 function startSeatTilt(button,route,target,input){
- if(tiltPress||tiltIndex===target||motionTarget===route)return false;
+ if(tiltPress||tiltIndex===target)return false;
  const startIndex=tiltIndex,step=Math.sign(target-startIndex),distance=Math.abs(target-startIndex);
- const start=performance.now();
+ let start=null;
  const press={button,route,input,frame:0};
  tiltPress=press;
- button.classList.add('is-pressed');
+ paintTiltSelection();
  const tick=now=>{
   if(tiltPress!==press)return;
   if(location.hash!==`#${route}`){stopSeatTilt();return;}
+  // Accept holds as soon as the controls appear and start moving after the intro hands off the seat image.
+  if(motionTarget===route){press.frame=requestAnimationFrame(tick);return;}
+  start??=now;
   const frames=Math.min(distance,1+Math.floor(Math.max(0,now-start)*15/1000));
   const index=startIndex+step*frames;
   if(index!==tiltIndex)updateSeatTilt(route,index);
   if(index===target)stopSeatTilt();
   else press.frame=requestAnimationFrame(tick);
  };
- tick(start);
- return true;
+ tick(performance.now());
+ return tiltPress===press;
 }
 
 let lastSeatClimateRoute=null;

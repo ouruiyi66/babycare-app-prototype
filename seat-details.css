@@ -51,7 +51,16 @@
 /* Hide the legacy result-page product overlay; the last animation frame is the final image. */
 #seat-tilt-set [data-node-id="52:23839"] { display: none !important; }
 .seat-page .seat-tilt-frame { left: 12.5px; top: -97.1px; width: 350px; }
-.seat-tilt-option { background: #fff!important; transition: background-color .2s ease; touch-action: none; }
+#phone[data-seat-motion="entering"] #seat-tilt .seat-tilt-option { pointer-events: auto; }
+.seat-tilt-option {
+  background: #fff!important;
+  transition: background-color .2s ease;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
 .seat-tilt-option.is-pressed { background: #2f2f2f!important; }
 .seat-tilt-option.is-pressed p { color: #fff!important; }
 .seat-tilt-option.is-pressed img { filter: brightness(0) invert(1); }
