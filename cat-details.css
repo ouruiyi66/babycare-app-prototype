@@ -48,6 +48,38 @@
 /* The selected pill remains 32px wide while occupying the same 24px grid slot. */
 #cat-calendar[data-selected-day="5"] [data-node-id="32:2854"]{margin-inline:-4px}
 
+/* Keep the reply between the diary text and the response button, including at its peak. */
+#cat-pet [data-node-id="32:2540"] { top: 8px; }
+#cat-pet [data-node-id="32:2542"] { padding-block: 4px; }
+#cat-pet [data-node-id="32:2544"] { top: 45.5px; scale: 1 .65; transform-origin: top; }
+
+/* The diary reply springs up from the button, following the existing paw prints. */
+#cat-pet.diary-response-arriving [data-node-id="32:2540"] {
+  transform-origin: 31% 79%;
+  animation: cat-diary-bubble-in 360ms 56ms cubic-bezier(.18,.75,.3,1) backwards;
+}
+#cat-pet.diary-response-arriving [data-node-id="32:2534"] > div {
+  animation: cat-diary-paw-in 210ms var(--paw-delay, 0ms) cubic-bezier(.2,.7,.3,1) backwards;
+}
+#cat-pet [data-node-id="32:2536"] { --paw-delay: 28ms; }
+#cat-pet [data-node-id="32:2537"] { --paw-delay: 58ms; }
+#cat-pet [data-node-id="32:2539"] { --paw-delay: 88ms; }
+@keyframes cat-diary-bubble-in {
+  from { opacity: 0; transform: translateY(15px) scale(.72,.62); }
+  58% { opacity: 1; transform: translateY(-.6px) scaleX(1.045); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cat-diary-paw-in {
+  from { opacity: 0; transform: translateY(5px) scale(.72); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cat-pet.diary-response-arriving [data-node-id="32:2540"] {
+    animation: cat-response-arrive 120ms ease-out backwards;
+  }
+  #cat-pet.diary-response-arriving [data-node-id="32:2534"] > div { animation: none; }
+}
+
 /* The reply grows from the touch point; pawprints settle in just after it. */
 .detail-end-reply.is-arriving .detail-end-bubble {
   transform-origin: 75% 100%;

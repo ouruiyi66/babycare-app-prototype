@@ -79,6 +79,117 @@ function textTarget(root, text, handler) {
   return true;
 }
 
+const albumDateRowHeight = 42;
+
+function createAlbumDateColumn(first, last, unit, label) {
+  const column = document.createElement('div');
+  column.className = 'album-date-column';
+  column.tabIndex = 0;
+  column.setAttribute('role', 'listbox');
+  column.setAttribute('aria-label', label);
+
+  for (let value = first; value <= last; value++) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.tabIndex = -1;
+    item.className = 'album-date-item';
+    item.id = `album-date-${first}-${value}`;
+    item.dataset.value = value;
+    item.textContent = `${value}${unit}`;
+    item.setAttribute('role', 'option');
+    item.setAttribute('aria-selected', 'false');
+    column.append(item);
+  }
+
+  const clamp = value => Math.max(first, Math.min(last, value));
+  const readValue = () => clamp(first + Math.round(column.scrollTop / albumDateRowHeight));
+  let selected;
+  const markSelected = () => {
+    const next = column.children[readValue() - first];
+    if (next === selected) return;
+    selected?.classList.remove('selected');
+    selected?.setAttribute('aria-selected', 'false');
+    next.classList.add('selected');
+    next.setAttribute('aria-selected', 'true');
+    column.setAttribute('aria-activedescendant', next.id);
+    selected = next;
+  };
+  const moveTo = (value, smooth = true) => {
+    column.scrollTo({
+      top: (clamp(value) - first) * albumDateRowHeight,
+      behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto',
+    });
+    markSelected();
+  };
+
+  // Touch and trackpad input use the browser's scrolling and momentum.
+  // A mouse also needs a press-and-drag path before handing back to scroll snap.
+  let drag;
+  let suppressClick = false;
+  column.addEventListener('pointerdown', event => {
+    suppressClick = false;
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    drag = {
+      id: event.pointerId,
+      y: event.clientY,
+      scrollTop: column.scrollTop,
+      scale: column.getBoundingClientRect().height / column.offsetHeight,
+      started: false,
+    };
+  });
+  column.addEventListener('pointermove', event => {
+    if (event.pointerId !== drag?.id) return;
+    const distance = (event.clientY - drag.y) / drag.scale;
+    if (!drag.started) {
+      if (Math.abs(distance) < 4) return;
+      column.setPointerCapture(event.pointerId);
+      column.classList.add('is-dragging');
+      drag.started = true;
+      suppressClick = true;
+    }
+    column.scrollTop = drag.scrollTop - distance;
+  });
+  const endDrag = event => {
+    if (event.pointerId !== drag?.id) return;
+    const { started } = drag;
+    drag = null;
+    if (!started) return;
+    const value = readValue();
+    column.classList.remove('is-dragging');
+    moveTo(value);
+  };
+  column.addEventListener('pointerup', endDrag);
+  column.addEventListener('pointercancel', endDrag);
+  column.addEventListener('lostpointercapture', endDrag);
+  column.addEventListener('pointerleave', () => {
+    if (!drag?.started) drag = null;
+  });
+
+  column.addEventListener('click', event => {
+    if (suppressClick && event.detail) return;
+    const item = event.target.closest('.album-date-item');
+    if (!item) return;
+    column.focus({ preventScroll: true });
+    moveTo(Number(item.dataset.value));
+  });
+  column.addEventListener('keydown', event => {
+    const value = readValue();
+    const destination = { ArrowUp: value - 1, ArrowDown: value + 1, Home: first, End: last }[event.key];
+    if (destination === undefined) return;
+    event.preventDefault();
+    moveTo(destination, false);
+  });
+  column.addEventListener('scroll', markSelected, { passive: true });
+
+  const restore = value => {
+    drag = null;
+    suppressClick = false;
+    column.classList.remove('is-dragging');
+    moveTo(value, false);
+  };
+  return { column, readValue, restore };
+}
+
 function albumPhotos(page) {
   return [...page.querySelectorAll('[data-name="相册"]')]
     .flatMap(photo => [...photo.parentElement.children]);
@@ -951,50 +1062,24 @@ export function mountMonitorPages(){
   textTarget(phone.querySelector('#monitor-album-manage'), '取消', () => go('monitor-album-grid'));
   const albumDate = phone.querySelector('#monitor-album-date');
   const wheel = albumDate.querySelector('[data-node-id="I31:41606;499:19827"]');
-  let albumDraft = readMonitorState().albumMonth;
-  const wheelColumns = [];
+  const wheelColumns = [
+    createAlbumDateColumn(2000, 2040, '年', '选择年份'),
+    createAlbumDateColumn(1, 12, '月', '选择月份'),
+  ];
   if (wheel) {
-    wheel.replaceChildren();
     wheel.classList.add('album-date-wheel');
-    for (const [kind, first, last] of [['year', 2000, 2040], ['month', 1, 12]]) {
-      const column = document.createElement('div');
-      column.className = 'album-date-column';
-      column.setAttribute('role', 'listbox');
-      column.setAttribute('aria-label', kind === 'year' ? '选择年份' : '选择月份');
-      for (let value = first; value <= last; value++) {
-        const item = document.createElement('button');
-        item.type = 'button'; item.className = 'album-date-item';
-        item.textContent = `${value}${kind === 'year' ? '年' : '月'}`;
-        item.dataset.value = value;
-        item.addEventListener('click', () => column.scrollTo({top:(value-first)*42, behavior:'smooth'}));
-        column.append(item);
-      }
-      let settle;
-      column.addEventListener('scroll', () => {
-        const index = Math.max(0, Math.min(column.children.length - 1, Math.round(column.scrollTop / 42)));
-        [...column.children].forEach((item, i) => item.classList.toggle('selected', i === index));
-        clearTimeout(settle);
-        settle = setTimeout(() => {
-          const current = albumDraft.split('-').map(Number);
-          current[kind === 'year' ? 0 : 1] = first + index;
-          albumDraft = `${current[0]}-${String(current[1]).padStart(2, '0')}`;
-        }, 100);
-      }, {passive:true});
-      wheel.append(column); wheelColumns.push({column, first});
-    }
+    wheel.replaceChildren(...wheelColumns.map(({ column }) => column));
   }
-  const paintAlbumWheel = () => {
-    const values = albumDraft.split('-').map(Number);
-    wheelColumns.forEach(({column, first}, index) => {
-      const selected = Math.max(0, Math.min(column.children.length - 1, values[index] - first));
-      column.scrollTop = selected * 42;
-      [...column.children].forEach((item, i) => item.classList.toggle('selected', i === selected));
-    });
+  albumDate.refreshAlbumWheel = () => {
+    const values = readMonitorState().albumMonth.split('-').map(Number);
+    wheelColumns.forEach(({ restore }, index) => restore(values[index]));
   };
-  albumDate.refreshAlbumWheel = () => { albumDraft = readMonitorState().albumMonth; paintAlbumWheel(); };
-  textTarget(albumDate, '取消', () => { albumDraft = readMonitorState().albumMonth; paintAlbumWheel(); go('monitor-album'); });
-  textTarget(albumDate, '下一步', () => { const values = wheelColumns.map(({column, first}) => first + Math.round(column.scrollTop / 42)); if (values.length === 2) albumDraft = `${values[0]}-${String(values[1]).padStart(2, '0')}`; updateMonitorState({ albumMonth: albumDraft, albumJump: true }); go('monitor-album'); });
-  paintAlbumWheel();
+  textTarget(albumDate, '取消', () => go('monitor-album'));
+  textTarget(albumDate, '下一步', () => {
+    const [year, month] = wheelColumns.map(({ readValue }) => readValue());
+    updateMonitorState({ albumMonth: `${year}-${String(month).padStart(2, '0')}`, albumJump: true });
+    go('monitor-album');
+  });
   textTarget(phone.querySelector('#monitor-event-more'), '删除', () => {
     updateMonitorState(state => {
       const selected = state.selectedEvent ?? 0;

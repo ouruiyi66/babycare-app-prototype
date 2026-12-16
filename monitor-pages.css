@@ -18,9 +18,24 @@
 .monitor-page .monitor-timer-dialog { position: absolute; inset: 0; z-index: 40; }
 .album-date-wheel { position: relative; display: flex !important; flex-direction: row !important; width: 252px; height: 210px; overflow: visible; }
 .album-date-wheel::before { border-radius: 21px; content: ''; position: absolute; inset: 84px -45.5px auto; height: 42px; background: white; pointer-events: none; }
-.album-date-column { position: relative; flex: 1; height: 210px; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 84px 0; -webkit-overflow-scrolling: touch; }
+.album-date-column {
+  position: relative;
+  flex: 1;
+  height: 210px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  padding: 84px 0;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+.album-date-column.is-dragging { scroll-snap-type: none; cursor: grabbing; }
 .album-date-column::-webkit-scrollbar { display: none; }
-.album-date-item { display: block; width: 100%; height: 42px; scroll-snap-align: center; color: #999; font: 400 15px/42px 'PingFang SC', sans-serif; text-align: center; }
+.album-date-item { display: block; width: 100%; height: 42px; scroll-snap-align: center; color: #999; font: 400 15px/42px 'PingFang SC', sans-serif; text-align: center; cursor: inherit; }
 .album-date-item.selected { color: #111; font-weight: 600; }
 #monitor-detail .monitor-floating-screen { top: 0; left: 0; z-index: 5; }
 #monitor-detail .monitor-floating-window { position: absolute; left: auto; right: 20px; top: auto; bottom: 72px; z-index: 25; animation: monitor-floating-in .35s ease-out both; }

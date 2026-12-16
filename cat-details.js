@@ -185,8 +185,12 @@ function showCatHeadGuide(page){
 }
 export function wireCatDetails(){
  let previousPetRoute='';
+ const diaryResponse=document.getElementById('cat-pet');
  const updatePetRoute=()=>{
-  const current=location.hash;clearTimeout(catIntroTimer);document.querySelectorAll('.cat-head-guide').forEach(guide=>{if(guide.closest('.detail-page')?.id!==current.slice(1))guide.dismissGuide?.();});
+  const current=location.hash;
+  diaryResponse.classList.toggle('diary-response-arriving',
+   current==='#cat-pet'&&(!previousPetRoute||previousPetRoute==='#cat-diary'));
+  clearTimeout(catIntroTimer);document.querySelectorAll('.cat-head-guide').forEach(guide=>{if(guide.closest('.detail-page')?.id!==current.slice(1))guide.dismissGuide?.();});
   for(const page of petMotionStates.keys())if(current!=='#'+page.id)stopPetMotion(page);
   if(['#cat-entry','#cat-detail','#cat-end','#cat-upgrade'].includes(current)){preparePetMotion('look').then(()=>preparePetMotion('pet')).catch(()=>{});}
   const fromUpgrade=current==='#cat-detail'&&previousPetRoute==='#cat-upgrade';

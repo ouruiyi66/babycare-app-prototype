@@ -1,0 +1,208 @@
+const historyKey = 'babycareNavigation';
+const temporaryRoutes = new Set([
+  'connecting', 'assistant-02', 'assistant-04', 'assistant-05', 'assistant-10',
+  'monitor-capture', 'monitor-record-saved', 'monitor-event-saved', 'monitor-album-saved',
+  'monitor-album-downloading', 'monitor-album-downloaded', 'seat-marking', 'seat-marked',
+  'scene-template-toast', 'scene-create-toast', 'scene-save-toast', 'scene-run-toast',
+]);
+const parentByRoute = {
+  prepare: 'home', scan: 'prepare', found: 'scan', connecting: 'found',
+  family: 'found', name: 'family', welcome: 'name',
+  'scene-named': 'scene-create', 'scene-create': 'scene-add-menu',
+  'scene-add-menu': 'scenes', 'scene-template': 'scene-recommend',
+  'scene-condition-sheet': 'scene-named', 'scene-condition': 'scene-condition-sheet',
+  'scene-action-sheet': 'scene-named', 'scene-time': 'scene-condition-sheet',
+  'scene-devices': 'scene-condition-sheet', 'scene-state-selected': 'scene-devices',
+  'scene-device-state': 'scene-devices', 'scene-notification': 'scene-action-sheet',
+  'scene-notification-filled': 'scene-notification', 'scene-confirm': 'scene-named',
+  'scene-edit': 'scene-detail', 'scene-reordered': 'scene-edit',
+  'cat-entry': 'dashboard', 'cat-detail': 'dashboard', 'cat-end': 'dashboard',
+  'cat-upgrade': 'cat-entry', 'cat-diary': 'cat-detail', 'cat-pet': 'cat-diary',
+  'cat-calendar': 'cat-pet', 'cat-history': 'cat-pet', 'cat-personality': 'cat-growth',
+  'cat-share': 'cat-growth',
+  'seat-detail': 'dashboard', 'seat-settings-baby': 'seat-settings',
+  'seat-settings-alert': 'seat-settings', 'seat-settings-age': 'seat-settings',
+  'monitor-detail': 'dashboard', 'monitor-album-date': 'monitor-album',
+  'monitor-album-item': 'monitor-album', 'monitor-album-grid': 'monitor-album',
+  'monitor-album-manage': 'monitor-album-grid', 'monitor-album-selected': 'monitor-album-manage',
+  'monitor-event-date': 'monitor-events', 'monitor-event-filter': 'monitor-events',
+  'monitor-event-more': 'monitor-events', 'monitor-events-collapsed': 'monitor-events',
+  'monitor-report-info': 'monitor-report', 'monitor-tracking': 'monitor-settings',
+  'monitor-fence': 'monitor-tracking', 'monitor-ai-care': 'monitor-settings',
+  'assistant-14': 'assistant-13', 'assistant-15': 'assistant-13',
+};
+const parentByGroup = {
+  scene: 'scenes', cat: 'cat-detail', seat: 'seat-detail',
+  monitor: 'monitor-detail', assistant: 'ai', profile: 'profile',
+};
+const entryRoutes = new Set(['home', 'dashboard', 'scenes', 'scenes-empty', 'profile', 'profile-empty']);
+const backControls = [
+  '.flow-back', 'button.back', '.channel-back', '.detail-back-icon', '.seat-return-area',
+  '[data-time-back]', '[data-device-back]', '.scene-device-back', '[data-seat-settings-back]',
+  '[aria-label^="返回"]', '[data-name="icon_24px/箭头"]', '[data-name="icon_24px/返回"]',
+].join(',');
+const localDismiss = [
+  '.scene-device-music .scene-device-music-shade',
+  '.scene-device-actions [data-device-back]', '.scene-device-choice .scene-device-back',
+  '.scene-time-custom .scene-custom-shade', '.scene-custom-shade',
+  '.scene-period-wheel-shade', '.scene-period-shade', '.scene-delay-overlay .scene-time-shade',
+  '.scene-family-shade', '.channel-delete-dialog [data-delete-cancel]',
+  '.scene-inline-menu .channel-menu-dismiss', '.monitor-timer-dialog [data-node-id="99:66860"]',
+  '.cat-head-guide .cat-head-guide-skip',
+];
+const routeAttributes = [
+  'route', 'channelRoute', 'detailRoute', 'seatRoute', 'profileRoute', 'assistantRoute',
+];
+
+function visible(element) {
+  return !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
+    !!element.getClientRects().length && getComputedStyle(element).visibility === 'visible';
+}
+
+export function createRouteHistory() {
+  const session = Math.random().toString(36).slice(2);
+  const entries = [];
+  let index = -1;
+  let replacement = false;
+
+  function sync() {
+    const marker = history.state?.[historyKey];
+    if (marker?.session === session && entries[marker.index]?.url === location.href) {
+      index = marker.index;
+      return index;
+    }
+    const current = replacement ? index : index + 1;
+    entries.splice(current);
+    entries[current] = { url: location.href, parent: replacement ? -1 : index };
+    index = current;
+    replacement = false;
+    history.replaceState({ ...history.state, [historyKey]: { session, index } }, '');
+    return index;
+  }
+
+  function previous(from = index) {
+    const current = entries[from]?.route;
+    for (let step = entries[from]?.parent ?? -1; step >= 0; step = entries[step].parent) {
+      const { route } = entries[step];
+      if (route && route !== current && !temporaryRoutes.has(route)) return step;
+    }
+    return -1;
+  }
+
+  function record(route) {
+    const entry = entries[index];
+    if (entry.route) {
+      entry.route = route;
+      return;
+    }
+    const last = entry.parent;
+    const parent = previous(last);
+    // Some existing cancel buttons assign the preceding hash directly.
+    // Keep their return out of the in-app trail, just like a Back tap.
+    if (entries[parent]?.route === route) entry.parent = entries[parent].parent;
+    entry.route = route;
+  }
+
+  return {
+    sync,
+    record,
+    previous,
+    routeAt: at => entries[at]?.route,
+    back() {
+      const target = previous();
+      if (target < 0) return false;
+      history.go(target - index);
+      return true;
+    },
+    replace(route) {
+      replacement = true;
+      location.replace('#' + route);
+    },
+  };
+}
+
+function findBackControl(page) {
+  const frame = page.getBoundingClientRect();
+  const scale = frame.width / page.offsetWidth;
+  for (const control of page.querySelectorAll(backControls)) {
+    if (!visible(control)) continue;
+    const box = control.getBoundingClientRect();
+    const left = (box.left + box.width / 2 - frame.left) / scale;
+    const top = (box.top + box.height / 2 - frame.top) / scale;
+    if (left >= 0 && left < 76 && top >= 24 && top < 110 && box.width / scale <= 92) {
+      return { control, left, top };
+    }
+  }
+}
+
+export function mountTopBack(stage, navigation, beforeBack) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'prototype-top-back';
+  button.setAttribute('aria-label', '返回上一页');
+  button.dataset.hotspot = '';
+  button.dataset.prototypeBack = '';
+  let page;
+  let original;
+  let originalTabIndex;
+  let pendingBack = false;
+
+  function goBack() {
+    if (!page || pendingBack) return;
+    for (const selector of localDismiss) {
+      const control = [...page.querySelectorAll(selector)].find(visible);
+      if (control) { control.click(); return; }
+    }
+    const destination = navigation.routeAt(navigation.previous());
+    if (destination) {
+      beforeBack(page.id, destination);
+      pendingBack = navigation.back();
+      return;
+    }
+    const fallback = routeAttributes.map(attribute => original?.dataset[attribute]).find(Boolean) ||
+      parentByRoute[page.id] || parentByGroup[page.id.split('-')[0]] || 'home';
+    if (fallback !== page.id) {
+      beforeBack(page.id, fallback);
+      navigation.replace(fallback);
+    }
+  }
+
+  button.addEventListener('click', goBack);
+  stage.addEventListener('click', event => {
+    if (!original?.contains(event.target) || original === button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    goBack();
+  }, true);
+
+  return next => {
+    pendingBack = false;
+    if (original) {
+      if (originalTabIndex === null) original.removeAttribute('tabindex');
+      else original.setAttribute('tabindex', originalTabIndex);
+      delete original.dataset.prototypeBack;
+      original = undefined;
+    }
+    button.remove();
+    page = next;
+    const anchor = findBackControl(page);
+    // A first-level page reached by a direct link has no preceding in-app page.
+    if (!anchor && navigation.previous() < 0 && entryRoutes.has(page.id)) return;
+    const left = Math.max(0, (anchor?.left ?? 28) - 24);
+    const top = Math.max(0, (anchor?.top ?? 66) - 24);
+    const frame = page.getBoundingClientRect();
+    const scale = frame.width / page.offsetWidth;
+    const hit = document.elementFromPoint(frame.left + (left + 24) * scale, frame.top + (top + 24) * scale);
+    if (!anchor && hit?.closest('button, a[href], [role="button"], [data-hotspot]') &&
+        !hit.closest('[aria-label^="关闭"], .seat-return-area, .channel-dim, .assistant-sidebar-dim')) return;
+    original = anchor?.control.closest('button, [role="button"], [data-hotspot], a[href]');
+    if (original && original !== page && !original.matches('.seat-return-area')) {
+      originalTabIndex = original.getAttribute('tabindex');
+      original.tabIndex = -1;
+      original.dataset.prototypeBack = '';
+    } else original = undefined;
+    button.style.left = `${left}px`;
+    button.style.top = `${top}px`;
+    page.append(button);
+  };
+}

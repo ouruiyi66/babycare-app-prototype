@@ -4,6 +4,7 @@ import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './bindi
 import {mountTabScreens} from './tabs.js?v=scene-copy-restore-1';
 import {fitPhonePreview} from './preview-viewport.js?v=viewport-restore-1';
 import {readMonitorState} from './monitor-state.js';
+import {createRouteHistory,mountTopBack} from './prototype-back.js';
 import {mountOverlayDismiss,hasOverlayMotion,animateOverlayEntry} from './overlay-dismiss.js?v=feedback-followup-2-mobile-opt-1';
 mountBindingScreens();
 mountTabScreens();
@@ -12,9 +13,19 @@ mountOverlayDismiss(()=>features.ai?.getAssistantSidebarOrigin()||'ai');
 document.querySelector('.preview-controls')?.remove();
 fitPhonePreview();
 let screens=[...document.querySelectorAll('.screen')];
-let route='home', previous='home', savedScroll=0,aiReturn='home', hasRendered=false;
+let route='home', savedScroll=0,aiReturn='home', hasRendered=false;
 const mainChannels=new Set(['home','dashboard','scenes','scenes-empty','ai','profile','profile-empty']);
-const routeHistory=[];
+const navigation=createRouteHistory();
+const updateTopBack=mountTopBack(document.getElementById('phone'),navigation,
+ (from,to)=>features.scene?.preserveSceneBackDraft(from,to));
+let renderedEntry=-1;
+let cancelConnectionFade=null;
+let assistantExit=null, assistantExitGhost=null;
+function closeAssistant(to=aiReturn){
+ if(location.hash===`#${to}`)return;
+ assistantExit={from:route,to};
+ location.hash=to;
+}
 import {anticipate} from './route-preload.js';
 const loaders={
  monitor:()=>import('./monitor-pages.js'),seat:()=>import('./seat-details.js'),cat:()=>import('./cat-details.js'),
@@ -34,7 +45,7 @@ function mount(key,module){
   case 'cat': module.mountCatDetails();module.wireCatDetails();break;
   case 'profile': module.mountProfile();break;
   case 'scene': module.mountChannel();break;
-  case 'ai': module.mountAssistant(()=>{location.hash=aiReturn});break;
+  case 'ai': module.mountAssistant(closeAssistant);break;
  }
  features[key]=module;
 }
@@ -91,6 +102,7 @@ function requestFeature(key,requested){
  }).finally(()=>clearTimeout(delay));
 }
 function render(afterSeatExit=false){
+  const entry=navigation.sync();
   let requested=location.hash.slice(1)||'home';notePrototypeRoute(requested);
   if(requested==='monitor-privacy')requested='monitor-detail';
   if(requested==='scenes'&&sessionStorage.getItem('prototype-cat-bound')==='1'&&sessionStorage.getItem('scene-channel-complete')!=='1'){const savedScene=sessionStorage.getItem('babycare-test:scene-route');if(['scene-template-home','scene-created-home','scene-saved-home','scene-experienced'].includes(savedScene))requested=savedScene;}
@@ -103,25 +115,62 @@ function render(afterSeatExit=false){
   if(key==='monitor')features.monitor.activateMonitorPage(next);
   screens=[...document.querySelectorAll('#phone > .screen[id]')];
   if(!screens.some(x=>x.id===next)){location.hash='home';return;}
+  const closingAssistant=assistantExit?.from===route&&assistantExit.to===requested;
   if(afterSeatExit!==true&&features.profile?.transitionProfileScreens(route,next,()=>render(true)))return;
-  if(afterSeatExit!==true&&features.ai?.transitionAssistantScreens(route,next,()=>render(true)))return;
+  if(!closingAssistant&&afterSeatExit!==true&&features.ai?.transitionAssistantScreens(route,next,()=>render(true)))return;
+  assistantExit=null;
   if(next==='ai'&&route!=='ai'&&!route.startsWith('assistant-'))aiReturn=route;
   if(afterSeatExit!==true&&features.seat?.transitionSeatScreens(route,next,()=>render(true)))return;
   const priorPage=screens.find(x=>x.id===route);
   features.ai?.syncAssistantSidebar(route,next);
-  const returning=routeHistory.length>1&&routeHistory[routeHistory.length-2]===next;
+  const returning=entry<renderedEntry||navigation.routeAt(navigation.previous(renderedEntry))===next;
   let ghost=null;
   const special=hasOverlayMotion(next)||hasOverlayMotion(route)||next.startsWith('monitor-')||route.startsWith('monitor-')||next==='monitor-fullscreen'||route==='monitor-fullscreen'||next==='cat-upgrade'||route==='cat-upgrade'||route.startsWith('seat-tilt')&&next.startsWith('seat-tilt')||Boolean(priorPage?.querySelector('video'));
   const bindingSteps=['found','connecting','family','name','welcome'];
-  // Family/name and the return from the AI channel retain their slide transitions.
+  // Family/name and AI navigation outside the close button retain their slide transitions.
   const bindingSlide=(route==='family'&&next==='name')||(route==='name'&&next==='family');
   const aiEntry=next==='ai'&&mainChannels.has(route)&&route!=='ai';
-  const aiChannelSlide=(route==='ai'||route.startsWith('assistant-'))&&mainChannels.has(next)&&next!=='ai';
-  const slide=hasRendered&&next!==route&&afterSeatExit!==true&&(bindingSlide||aiChannelSlide)&&!special&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(slide&&priorPage){ghost=priorPage.cloneNode(true);ghost.removeAttribute('id');ghost.inert=true;ghost.setAttribute('aria-hidden','true');ghost.style.pointerEvents='none';ghost.style.zIndex=bindingSlide?'10':'45';priorPage.parentElement.append(ghost);}
-  if(next!==route){if(returning)routeHistory.pop();else {if(!routeHistory.length)routeHistory.push(route);routeHistory.push(next);if(routeHistory.length>60)routeHistory.shift();}}
+  const aiChannelSlide=!closingAssistant&&(route==='ai'||route.startsWith('assistant-'))&&mainChannels.has(next)&&next!=='ai';
+  const canAnimate=hasRendered&&next!==route&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const connectionFade=canAnimate&&afterSeatExit!==true&&route==='connecting'&&next==='family';
+  const assistantFade=canAnimate&&closingAssistant;
+  const slide=canAnimate&&afterSeatExit!==true&&(bindingSlide||aiChannelSlide)&&!special;
+  if(next!==route){
+    cancelConnectionFade?.();
+    assistantExitGhost?.remove();
+    assistantExitGhost=null;
+  }
+  if((slide||connectionFade||assistantFade)&&priorPage){
+    ghost=priorPage.cloneNode(true);
+    ghost.removeAttribute('id');
+    ghost.inert=true;
+    ghost.setAttribute('aria-hidden','true');
+    ghost.style.pointerEvents='none';
+    ghost.style.zIndex=bindingSlide||connectionFade?'10':'45';
+    if(connectionFade){
+      const rings=priorPage.querySelectorAll('.network-ring');
+      ghost.querySelectorAll('.network-ring').forEach((ring,index)=>{
+        ring.style.animation='none';
+        ring.style.opacity=getComputedStyle(rings[index]).opacity;
+      });
+    }
+    if(assistantFade){
+      ghost.dataset.assistantExitFrame=route;
+      document.querySelector('#assistant-transition-ghost')?.remove();
+    }
+    priorPage.parentElement.append(ghost);
+    if(connectionFade) ghost.querySelector('.flow-scroll').scrollTop=priorPage.querySelector('.flow-scroll').scrollTop;
+    if(assistantFade){
+      const copies=ghost.querySelectorAll('*');
+      priorPage.querySelectorAll('*').forEach((element,index)=>{
+        if(element.scrollTop)copies[index].scrollTop=element.scrollTop;
+        if(element.scrollLeft)copies[index].scrollLeft=element.scrollLeft;
+      });
+    }
+  }
+  navigation.record(next);
+  renderedEntry=entry;
   if(route==='home')savedScroll=document.querySelector('.scroll-content').scrollTop;
-  if(next!==route)previous=route;
   const tabFrom=route;
   route=next;screens.forEach(x=>{const shouldHide=x.id!==route;if(x.hidden!==shouldHide)x.hidden=shouldHide;});
   const seatDetail=document.getElementById('seat-detail');const buckleOverlay=route==='seat-buckle-alert';if(seatDetail){seatDetail.inert=buckleOverlay;if(buckleOverlay)seatDetail.hidden=false;}
@@ -131,6 +180,36 @@ function render(afterSeatExit=false){
     page.animate([{transform:`rotate(-90deg) scale(${fromFloating ? .38 : .55})`,opacity:.75},{transform:'rotate(0deg) scale(1)',opacity:1}],{duration:420,easing:'cubic-bezier(.22,.8,.25,1)'});
   } else if(hasRendered&&aiEntry&&afterSeatExit!==true&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     page.animate([{opacity:0},{opacity:1}],{duration:520,easing:'cubic-bezier(.22,.61,.36,1)'});
+  } else if(assistantFade&&ghost){
+    assistantExitGhost=ghost;
+    const animation=ghost.animate([{opacity:1},{opacity:0}],{
+      duration:260,easing:'ease-in-out',fill:'forwards'
+    });
+    const clearExit=()=>{
+      ghost.remove();
+      if(assistantExitGhost===ghost)assistantExitGhost=null;
+    };
+    animation.finished.then(clearExit,clearExit);
+  } else if(connectionFade&&ghost){
+    // Keep the shared background and back button visible between the two foregrounds.
+    ghost.style.background='transparent';
+    ghost.querySelector('.flow-back').style.visibility='hidden';
+    const outgoing=ghost.animate([{opacity:1},{opacity:.12,offset:.75},{opacity:0}],{
+      duration:160,easing:'ease-in-out',fill:'both'
+    });
+    const foreground=page.querySelectorAll(':scope > .flow-scroll > .flow-canvas > :not(.flow-back), :scope > .flow-footer');
+    const incoming=[...foreground].map(element=>element.animate([{opacity:0},{opacity:1}],{
+      delay:128,duration:212,easing:'cubic-bezier(.25,.55,.3,1)',fill:'backwards'
+    }));
+    const clearFade=()=>{
+      ghost.remove();
+      outgoing.cancel();
+      incoming.forEach(animation=>animation.cancel());
+      if(cancelConnectionFade===clearFade) cancelConnectionFade=null;
+    };
+    cancelConnectionFade=clearFade;
+    outgoing.finished.then(()=>ghost.remove(),()=>{});
+    Promise.all(incoming.map(animation=>animation.finished)).then(clearFade,()=>{});
   } else if(slide&&bindingSlide&&ghost){
     const sign=bindingSteps.indexOf(route)>bindingSteps.indexOf(tabFrom)?1:-1;
     const options={duration:300,easing:'cubic-bezier(.22,.61,.36,1)',fill:'both'};
@@ -144,7 +223,7 @@ function render(afterSeatExit=false){
     page.animate([{translate:`${sign*24}px 0`,opacity:.84},{translate:'0 0',opacity:1}],options);
     if(ghost){const animation=ghost.animate([{translate:'0 0',opacity:1},{translate:`${-sign*12}px 0`,opacity:0}],options);animation.finished.catch(()=>{}).finally(()=>ghost.remove());}
   }
-  if(hasRendered && tabFrom!==route && !slide && bindingSteps.includes(route) && (bindingSteps.includes(tabFrom)||route==='found') && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(canAnimate && !slide && !connectionFade && bindingSteps.includes(route) && (bindingSteps.includes(tabFrom)||route==='found')){
     page.animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out'});
   }
   if(hasRendered&&tabFrom!==route&&!afterSeatExit)animateOverlayEntry(page,route);
@@ -170,6 +249,7 @@ function render(afterSeatExit=false){
   parkInactive(route);
   warmNext(route);
   applyPrototypeState();
+  updateTopBack(page);
   if(route!=='home')document.querySelector('.first-device-guide')?.remove();
   showFirstDeviceGuide(route);
   showSceneCompletionGuide(route);
@@ -181,7 +261,7 @@ const catCard=document.querySelector('#dashboard .overview-cat');
 catCard.dataset.hotspot='';catCard.tabIndex=0;catCard.setAttribute('role','button');catCard.setAttribute('aria-label','打开AI玩具猫详情');
 catCard.onclick=()=>{sessionStorage.removeItem('babycare-test:cat-entry-return');location.hash='cat-entry'};catCard.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();catCard.click()}};
 const dashboardSeat=document.querySelector('#dashboard .overview-seat');dashboardSeat.dataset.hotspot='';dashboardSeat.setAttribute('role','button');dashboardSeat.setAttribute('aria-label','打开儿童安全汽座详情');dashboardSeat.tabIndex=0;dashboardSeat.addEventListener('click',()=>{location.hash='seat-detail';});dashboardSeat.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();dashboardSeat.click();}});
-document.querySelector('.close').onclick=()=>{location.hash=aiReturn;};
+document.querySelector('#ai .close').onclick=()=>closeAssistant();
 document.querySelector('.back').onclick=()=>{location.hash='home';};
 const carousel=document.querySelector('#carousel'), originals=[...carousel.querySelectorAll('.device-card')];
 const cardNames=originals.map(card=>card.querySelector('h2').textContent);

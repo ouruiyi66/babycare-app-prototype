@@ -106,7 +106,24 @@ export function mountAssistant(onClose){
    const newChatIcon=page.querySelector('[id="node-1_220"]');
    if(historyIcon?.parentElement)action(historyIcon.parentElement,'assistant-19','历史对话');
    if(newChatIcon?.parentElement)action(newChatIcon.parentElement,'assistant-07','新建对话');
-   const close=page.querySelector('[id="node-1_212"]');if(close){close.dataset.assistantExit='';close.dataset.hotspot='';close.setAttribute('role','button');close.setAttribute('aria-label','关闭 AI 频道');close.tabIndex=0;}
+   const photoPanel=spec.name==='14'?node(page,'131:40946'):spec.name==='15'?node(page,'131:41165'):null;
+   for(const icon of page.querySelectorAll('[id="node-1_212"]')){
+    const closesPhoto=photoPanel?.contains(icon);
+    if(photoPanel&&!closesPhoto)continue;
+    let close=icon;
+    if(['09','10'].includes(spec.name)){
+     // The dimmer covers the header artwork, so keep its close action above the sheet.
+     close=document.createElement('button');
+     close.type='button';
+     close.className='assistant-close';
+     page.append(close);
+    }
+    close.dataset.assistantExit=closesPhoto?'assistant-13':'';
+    close.dataset.hotspot='';
+    close.setAttribute('role','button');
+    close.setAttribute('aria-label',closesPhoto?'关闭照片选择':'关闭 AI 频道');
+    close.tabIndex=0;
+   }
   }
   if(['03','06','12','18'].includes(spec.name)){
    for(const [label,target,left,width] of [['添加照片','assistant-13',32,36],['点击说话','assistant-04',72,207],['切换文字输入','assistant-08',295,60]]){
@@ -137,7 +154,7 @@ export function mountAssistant(onClose){
  const baby=[...ai.querySelectorAll('.suggestions section > div')].find(el=>el.textContent.includes('创建宝宝档案'));
  if(baby)action(baby,'profile-63249','创建宝宝档案');
  const phone=document.querySelector('#phone');phone.addEventListener('click',e=>{if(e.target.closest('[data-assistant-exit]'))return;const el=e.target.closest('[data-assistant-route]');if(!el||el.closest('[inert]')||(el.closest('[data-typing]')&&!el.closest('.assistant-fixed-header'))||el.getAttribute('aria-disabled')==='true'||e.defaultPrevented)return;location.hash=el.dataset.assistantRoute;});phone.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-assistant-route]')){e.preventDefault();e.target.click();}});
- phone.addEventListener('click',e=>{const close=e.target.closest('[data-assistant-exit]');if(close&&!close.closest('[inert]'))onClose?.();});
+ phone.addEventListener('click',e=>{const close=e.target.closest('[data-assistant-exit]');if(close&&!close.closest('[inert], [hidden]'))onClose?.(close.dataset.assistantExit||undefined);});
  phone.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-assistant-exit]')){e.preventDefault();e.target.click();}});
  playerData=Promise.all([
   fetch('assets/assistant-loading.json').then(r=>r.json()),
