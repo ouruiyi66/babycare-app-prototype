@@ -1,7 +1,6 @@
 function maskPhone(value){return value.length>7?value.slice(0,3)+'****'+value.slice(-4):value.length>2?value[0]+'****'+value.slice(-1):'*'.repeat(value.length)}
 const $=(s,r=document)=>r.querySelector(s), screens=[...document.querySelectorAll('.screen')];
 let splashTimer;
-const onboardingParents={splash:'desktop',intro:'desktop',login:'intro',verify:'login'};
 function show(id){
  clearTimeout(splashTimer);
  const destination={home:'home',scene:'scenes-empty',ai:'ai',profile:'profile-empty'}[id];
@@ -50,13 +49,6 @@ function startAnimation(){
  const img=$('#intro-animation'),poster=$('#intro-poster');img.onload=()=>{img.hidden=false;if(poster)poster.hidden=true};img.onerror=()=>{img.hidden=true};img.src='assets/intro-animation.webp'}
 const finishSplash=()=>{splashTimer=setTimeout(()=>{show('intro');startAnimation();},2000);};
 let introArt=$('[data-node-id="57:14165"]',$('#intro'));introArt.innerHTML='<img id="intro-poster" class="intro-animation" src="assets/intro-animation-poster.png" alt=""><img id="intro-animation" hidden class="intro-animation" alt="">';hot('desktop','desktop-hotspot','打开 Babycare',()=>{show('splash');warmApp();finishSplash();});hot('intro','intro-hotspot','开始探索',()=>show('login'));
-for(const [screen,parent] of Object.entries(onboardingParents)){
- hot(screen,'onboarding-top-back','返回上一页',()=>{
-  show(parent);
-  if(parent==='intro')startAnimation();
- });
-}
-hot('modal','onboarding-top-back','关闭验证码提示',()=>{$('#modal').hidden=true;});
 $('[data-node-id="57:8658"]',$('#login')).style.visibility='hidden';$('[data-node-id="57:9360"]',$('#verify')).style.visibility='hidden';const phone=native('login','phone-field','请输入手机号码','tel'), code=native('verify','code-field','请输入验证码','text');code.maxLength=6;code.inputMode='numeric';
 const agreement=$('[data-node-id="57:13952"]',$('#login'));const originalCircle=$('[data-node-id="I57:13952;499:19221"]',agreement);originalCircle.style.visibility='hidden';const checkbox=document.createElement('button');checkbox.className='checkmark';checkbox.type='button';checkbox.setAttribute('role','checkbox');checkbox.setAttribute('aria-checked','false');checkbox.setAttribute('aria-label','同意用户协议与隐私政策');$('#login').append(checkbox);checkbox.onclick=()=>checkbox.setAttribute('aria-checked',checkbox.getAttribute('aria-checked')!=='true');
 hot('login','send-hotspot','获取验证码',()=>{if(checkbox.getAttribute('aria-checked')!=='true'){agreement.classList.remove('shake');void agreement.offsetWidth;agreement.classList.add('shake');return}if(!phone.value.trim()){phone.focus();return}phone.blur();$('[data-node-id="57:14085"] p',$('#verify')).textContent='已发送至 '+maskPhone(phone.value.trim());show('verify').then(()=>{if(!$('#verify').hidden)$('#modal').hidden=false})});$('#close').onclick=()=>{$('#modal').hidden=true};hot('verify','enter-hotspot','验证并登录',()=>{if(!code.value.trim()){code.focus();return}code.blur();if(sessionStorage.getItem('prototype-cat-bound')!=='1'&&sessionStorage.getItem('babycare-test:home-guide-seen')!=='1')sessionStorage.setItem('babycare-test:home-guide-pending','1');show('home')});

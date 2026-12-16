@@ -36,6 +36,8 @@
 #dashboard .home-header .pill { width: 56px; height: 44px; background: none !important; }
 /* Each complete supplied image travels with its own carousel card. */
 #home .device-card > * { opacity: 0; }
+#home .device-card-hint { inset: 0; z-index: 3; border-radius: 40px; }
+#home .device-card:not([data-hotspot]) .device-card-hint { visibility: hidden; }
 #home .device-card::after { content: ''; position: absolute; pointer-events: none; }
 #home .device-card[data-device="cat"]::after { left: -30px; top: -20px; width: 230px; height: 288px; background: url('assets/home-figma/card-cat-user.png') center / 230px 288px no-repeat; }
 #home .device-card[data-device="seat"]::after,

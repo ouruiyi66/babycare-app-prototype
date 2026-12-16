@@ -275,6 +275,7 @@ for(let slot=0;slot<9;slot++){
   card.dataset.carouselSlot=slot; card.dataset.item=slot%3;card.dataset.hotspot='';card.setAttribute('role','button');if(!card.hasAttribute('aria-label'))card.setAttribute('aria-label',`选择${cardNames[slot%3]}`);card.tabIndex=0;
   carouselCards.push(card);
 }
+const catCards=carouselCards.filter(card=>card.dataset.device==='cat');
 const STEP=153, DRAG_THRESHOLD=30;
 let carouselPosition=4, targetPosition=4, down=null, suppressClick=false, carouselAnimation=0;
 const modulo=(value,divisor)=>((value%divisor)+divisor)%divisor;
@@ -291,12 +292,12 @@ function renderCarousel(){
     card.style.opacity=String(fade);
     card.style.zIndex=String(100-Math.round(distance*10));
     card.dataset.position=String(Math.round(offset));
-    const visible=distance<1.5;
-    const actionable=visible&&distance<.5&&card.dataset.device==='cat';
+    const visible=fade>0;
+    const actionable=visible&&card.dataset.device==='cat';
     if(card.hasAttribute('data-hotspot')!==actionable){card.toggleAttribute('data-hotspot',actionable);if(actionable){card.setAttribute('role','button');card.tabIndex=0;}else{card.removeAttribute('role');card.tabIndex=-1;}}
     if(card instanceof HTMLButtonElement){if(card.disabled)card.disabled=false;if(card.getAttribute('aria-disabled')!==String(!actionable))card.setAttribute('aria-disabled',String(!actionable));}
     // Keep the original touch target alive throughout a drag on mobile Safari.
-    if(!down)card.inert=!visible;
+    if(!down||visible)card.inert=!visible;
     if(card.getAttribute('aria-hidden')!==String(!visible))card.setAttribute('aria-hidden',String(!visible));
     if(card.getAttribute('aria-current')!==String(visible && distance<.5))card.setAttribute('aria-current',String(visible && distance<.5));
   });
@@ -401,8 +402,6 @@ carousel.addEventListener('click',event=>{
   const card=event.target.closest('.device-card');if(!card || !carousel.contains(card))return;
   event.stopPropagation();
   if(suppressClick){suppressClick=false;return;}
-  const offset=offsetFor(Number(card.dataset.carouselSlot),carouselPosition);
-  if(Math.abs(offset)>.5)return;
   if(card.dataset.device==='cat'&&card.hasAttribute('data-hotspot'))location.hash='prepare';
 });
 renderCarousel();
@@ -411,8 +410,13 @@ renderCarousel();
 const hotspotSelector='a[href],button:not(:disabled),input:not(:disabled):not([type="hidden"]),select:not(:disabled),textarea:not(:disabled),[role="button"],[data-hotspot]';
 const hintLayer=document.createElement('div');
 hintLayer.className='hotspot-layer';hintLayer.setAttribute('aria-hidden','true');document.querySelector('#phone').append(hintLayer);
-let tapOrigin=null,tapMoved=false,hintAnimation=null;
-function clearHints(){hintAnimation?.cancel();hintAnimation=null;hintLayer.replaceChildren();}
+const hintFrames=[{opacity:0},{opacity:1,offset:.2},{opacity:1,offset:.55},{opacity:0}];
+const hintTiming={duration:550,easing:'ease-out'};
+let tapOrigin=null,tapMoved=false,hintAnimation=null,catHints=[];
+function clearHints(){
+  hintAnimation?.cancel();hintAnimation=null;hintLayer.replaceChildren();
+  catHints.forEach(marker=>marker.remove());catHints=[];
+}
 function interactiveTarget(target){return target.closest(hotspotSelector);}
 function showHints(screen){
   clearHints();
@@ -421,6 +425,7 @@ function showHints(screen){
   const scale=phoneBounds.width/375;
   const fragments=document.createDocumentFragment();
   screen.querySelectorAll(hotspotSelector).forEach(target=>{
+    if(carousel.contains(target))return;
     if(target.closest('[hidden],[inert],[aria-disabled="true"]'))return;
     const style=getComputedStyle(target),bounds=target.getBoundingClientRect();
     if(style.display==='none'||style.visibility==='hidden'||bounds.width===0||bounds.height===0)return;
@@ -429,16 +434,22 @@ function showHints(screen){
     const topmost=document.elementFromPoint(cx,cy);if(!topmost||!(target===topmost||target.contains(topmost)))return;
     const marker=document.createElement('span');marker.className='hotspot-marker';marker.dataset.hintFor=target.getAttribute('aria-label')||target.dataset.nodeId||target.textContent.trim().slice(0,30);
     Object.assign(marker.style,{left:`${(bounds.left-phoneBounds.left)/scale}px`,top:`${(bounds.top-phoneBounds.top)/scale}px`,width:`${bounds.width/scale}px`,height:`${bounds.height/scale}px`,borderRadius:style.borderRadius,clipPath:style.clipPath});
-    if(target.matches('.device-card')){
-      const matrix=new DOMMatrixReadOnly(style.transform), cardScale=Math.hypot(matrix.a,matrix.b), angle=Math.atan2(matrix.b,matrix.a);
-      const width=target.offsetWidth*cardScale,height=target.offsetHeight*cardScale;
-      Object.assign(marker.style,{left:`${(bounds.left+bounds.width/2-phoneBounds.left)/scale-width/2}px`,top:`${(bounds.top+bounds.height/2-phoneBounds.top)/scale-height/2}px`,width:`${width}px`,height:`${height}px`,transform:`rotate(${angle}rad)`});
-    }
     fragments.append(marker);
   });
   hintLayer.append(fragments);
-  if(!hintLayer.childElementCount)return;
-  hintAnimation=hintLayer.animate([{opacity:0},{opacity:1,offset:.2},{opacity:1,offset:.55},{opacity:0}],{duration:550,easing:'ease-out'});
+  if(hintLayer.childElementCount)hintAnimation=hintLayer.animate(hintFrames,hintTiming);
+  if(screen.id==='home'){
+    // Keep the hint inside each moving card so it shares the card's transform and clipping.
+    catHints=catCards.map(card=>{
+      const marker=document.createElement('span');
+      marker.className='hotspot-marker device-card-hint';
+      marker.dataset.hintFor=card.getAttribute('aria-label');
+      marker.setAttribute('aria-hidden','true');
+      card.append(marker);
+      marker.animate(hintFrames,hintTiming);
+      return marker;
+    });
+  }
 }
 const phone=document.querySelector('#phone');
 phone.addEventListener('pointerdown',e=>{clearHints();tapOrigin={x:e.clientX,y:e.clientY};tapMoved=false;},{capture:true});

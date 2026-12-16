@@ -42,6 +42,3 @@ html,body{margin:0;height:100%;background:#e8e8e8;font-family:-apple-system,Blin
 
 /* Keep the original layout space while hiding simulated system chrome. */
 [data-name*="Status Bar"],[data-name*="Home Indicator"],.status-bar,.home-indicator{visibility:hidden!important;pointer-events:none!important}
-
-.onboarding-top-back{left:4px;top:42px;width:48px;height:48px;border-radius:12px;z-index:20;touch-action:manipulation}
-.onboarding-top-back:focus-visible{outline:2px solid #e10042;outline-offset:-2px}
