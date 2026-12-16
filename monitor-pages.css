@@ -91,9 +91,37 @@
 }
 .monitor-page [data-hotspot] { cursor: pointer; }
 .monitor-page [data-hotspot]:focus-visible { outline: 2px solid #e10042; outline-offset: 2px; }
+/* Each guide mask exposes part of the same overview underneath. */
+.monitor-guide-backdrop { position: absolute; inset: 0; isolation: isolate; pointer-events: none; }
+.monitor-guide-backdrop .monitor-overview-event-video { visibility: hidden; }
+.monitor-guide-filter { position: absolute; inset: 0; background: transparent; }
+.monitor-page.monitor-guide { background: transparent; z-index: 1; }
+.monitor-guide .monitor-guide-shade {
+  left: var(--spotlight-left);
+  top: var(--spotlight-top);
+  width: var(--spotlight-width);
+  height: var(--spotlight-height);
+  border-radius: var(--spotlight-radius);
+  background: transparent;
+  opacity: 1;
+  box-shadow: 0 0 0 900px rgb(0 0 0 / .6);
+}
+#monitor-guide-1 {
+  --spotlight-left: 16px; --spotlight-top: 561px;
+  --spotlight-width: 343px; --spotlight-height: 85px; --spotlight-radius: 24px;
+}
+#monitor-guide-1 .monitor-guide-shade { box-shadow: 0 0 0 3px #fff, 0 0 0 900px rgb(0 0 0 / .6); }
+#monitor-guide-2 {
+  --spotlight-left: 13px; --spotlight-top: 352px;
+  --spotlight-width: 349px; --spotlight-height: 108px; --spotlight-radius: 24px;
+}
+:is(#monitor-guide-3, #monitor-guide-4) {
+  --spotlight-top: 299px; --spotlight-width: 54px; --spotlight-height: 54px; --spotlight-radius: 24px;
+}
+#monitor-guide-3 { --spotlight-left: 278px; }
+#monitor-guide-4 { --spotlight-left: 318px; }
 #monitor-guide-3 [data-node-id="91:28988"] { z-index: 10; pointer-events: auto; }
 #monitor-guide-3 [data-node-id="91:28989"],
-#monitor-guide-3 [data-node-id="91:28995"],
 #monitor-guide-3 [data-node-id="91:28998"] { pointer-events: none; }
 .monitor-page .col-1 { grid-column: 1; }
 .monitor-page .row-1 { grid-row: 1; }
@@ -123,7 +151,6 @@
 #monitor-fence [data-node-id="101:73120"] { min-width:64px; min-height:44px; cursor:pointer; }
 /* Guide artwork sits over the navigation button in the exported frame. */
 #monitor-guide-2 [data-node-id="97:52709"] { pointer-events: none; }
-#monitor-guide-4 [data-node-id="91:28926"],
 #monitor-guide-4 [data-node-id="91:28929"] { pointer-events: none; }
 /* The exported next icon is mirrored relative to its intended direction. */
 #monitor-event-playing [id="node-23_13451"] img,
@@ -163,10 +190,10 @@
 .monitor-page [id="node-97_56660"] > * { visibility: hidden; }
 
 /* Filter selection uses the square checkbox shown in the design. */
-#monitor-event-filter [data-name="选项"] [data-name="icon_16px/select"] { box-sizing: border-box; width: 16px; height: 16px; border: 1px solid #aaa; border-radius: 3px; }
-#monitor-event-filter [data-name="选项"] [data-name="icon_16px/select"] img { visibility: hidden; }
-#monitor-event-filter [data-name="选项"][data-checked="true"] [data-name="icon_16px/select"] { background: #303030; border-color: #303030; }
-#monitor-event-filter [data-name="选项"][data-checked="true"] [data-name="icon_16px/select"]::after { content: ''; position: absolute; left: 4px; top: 2px; width: 5px; height: 8px; border: solid white; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+:is(#monitor-event-filter, .monitor-guide-filter) [data-name="选项"] [data-name="icon_16px/select"] { box-sizing: border-box; width: 16px; height: 16px; border: 1px solid #aaa; border-radius: 3px; }
+:is(#monitor-event-filter, .monitor-guide-filter) [data-name="选项"] [data-name="icon_16px/select"] img { visibility: hidden; }
+:is(#monitor-event-filter, .monitor-guide-filter) [data-name="选项"][data-checked="true"] [data-name="icon_16px/select"] { background: #303030; border-color: #303030; }
+:is(#monitor-event-filter, .monitor-guide-filter) [data-name="选项"][data-checked="true"] [data-name="icon_16px/select"]::after { content: ''; position: absolute; left: 4px; top: 2px; width: 5px; height: 8px; border: solid white; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 
 /* Give the entire directional pad a forgiving touch margin. */
 #monitor-control [data-node-id="I97:43219;7805:138553"] { overflow: visible; touch-action: none; }

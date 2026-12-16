@@ -3,6 +3,13 @@ import templates from './monitor-templates.js?v=mobile-opt-1';
 import { readMonitorState, updateMonitorState } from './monitor-state.js';
 import { formatMonitorTime, mountMonitorEventTimeline } from './monitor-event-timeline.js';
 
+const guideFrames = {
+  'monitor-guide-1': ['97:45273', '91:28769', '91:28778'],
+  'monitor-guide-2': ['97:45273', '91:28834', '97:52686'],
+  'monitor-guide-3': ['97:51576', '91:28985', '91:28995'],
+  'monitor-guide-4': ['97:45273', '91:28916', '91:28926'],
+};
+
 // Source frames remain independent: states are not flattened into screenshots.
 const frames = {
   'monitor-detail': ['1:6622', '看护器详情'],
@@ -262,14 +269,50 @@ function albumPhotos(page) {
     .flatMap(photo => [...photo.parentElement.children]);
 }
 
-// Only the current page is attached after wiring cross-page targets.
+// Park inactive pages after wiring cross-page targets. Guide steps share the live overview.
 const pages=new Map();
+let guideBackdrop;
+
+function showGuideBackdrop(route, phone) {
+  const overview = pages.get('monitor-events');
+  if (!guideBackdrop) {
+    guideBackdrop = document.createElement('div');
+    guideBackdrop.className = 'monitor-guide-backdrop';
+    guideBackdrop.inert = true;
+    guideBackdrop.setAttribute('aria-hidden', 'true');
+    const filter = document.createElement('div');
+    filter.className = 'monitor-page monitor-guide-filter';
+    const filterPage = pages.get('monitor-event-filter');
+    for (const id of ['97:53742', '97:54113', '97:54124']) {
+      filter.append(filterPage.querySelector(`[data-node-id="${id}"]`).cloneNode(true));
+    }
+    guideBackdrop.append(overview, filter);
+    phone.prepend(guideBackdrop);
+    overview.hidden = false;
+    overview.stopOverviewPlayback();
+    refreshMonitorScreen('monitor-events');
+  }
+  const filter = guideBackdrop.querySelector('.monitor-guide-filter');
+  filter.hidden = route !== 'monitor-guide-3';
+  if (!filter.hidden) refreshMonitorScreen('monitor-event-filter', filter);
+}
+
 export function activateMonitorPage(route){
-  const next=pages.get(route);
-  if(next&&!next.isConnected)document.getElementById('phone').append(next);
+  const next = pages.get(route);
+  if (!next) return;
+  const phone = document.getElementById('phone');
+  if (Object.hasOwn(guideFrames, route)) showGuideBackdrop(route, phone);
+  if (next.parentElement !== phone) phone.append(next);
 }
 export function parkMonitorPages(route){
-  for(const [id,page] of pages)if(id!==route&&page.isConnected)page.remove();
+  const inGuide = Object.hasOwn(guideFrames, route);
+  for (const [id, page] of pages) {
+    if (id !== route && page.isConnected && !(inGuide && id === 'monitor-events')) page.remove();
+  }
+  if (guideBackdrop && !inGuide) {
+    guideBackdrop.remove();
+    guideBackdrop = null;
+  }
 }
 export function disposeMonitorPages(){
   clearTimeout(monitorTimer);cancelAnimationFrame(replayAnimation);
@@ -289,6 +332,17 @@ function buildPage(route,[source,label]){
     const scroll = document.createElement('div');
     scroll.className = 'monitor-scroll';
     scroll.innerHTML = withIcons(templates[source]).replace(/<img\b(?![^>]*\bloading\s*=)/gi,'<img loading="lazy" decoding="async"');
+    if (Object.hasOwn(guideFrames, route)) {
+      const [background, shade, spotlight] = guideFrames[route];
+      const frame = scroll.firstElementChild;
+      page.classList.add('monitor-guide');
+      frame.classList.remove('bg-[#f7f7f7]');
+      frame.querySelector(`[data-node-id="${background}"]`).remove();
+      frame.querySelector(`[data-node-id="${spotlight}"]`).remove();
+      const dimmer = frame.querySelector(`[data-node-id="${shade}"]`);
+      dimmer.replaceChildren();
+      dimmer.classList.add('monitor-guide-shade');
+    }
     if (route === 'monitor-fullscreen') {
       // Use the exact Figma vectors for the four landscape control icons.
       for (const [selector, source] of [
@@ -1270,8 +1324,7 @@ function restoreReplayPosition(video, position, playing, isCurrent) {
   video.addEventListener('seeked', playWhenReady, { once: true });
   video.currentTime = position;
 }
-export function refreshMonitorScreen(route) {
-  const page = document.getElementById(route);
+export function refreshMonitorScreen(route, page = document.getElementById(route)) {
   if (!page) return;
   const state = readMonitorState();
   const fencePausedPicture = page.querySelector('.monitor-fence-paused-picture');
@@ -1459,7 +1512,7 @@ export function refreshMonitorScreen(route) {
 export function enterMonitorScreen(route) {
   clearTimeout(monitorTimer);
   cancelAnimationFrame(replayAnimation);
-  if (route !== 'monitor-events') pages.get('monitor-events')?.stopOverviewPlayback?.();
+  if (route !== 'monitor-events' && !Object.hasOwn(guideFrames, route)) pages.get('monitor-events')?.stopOverviewPlayback?.();
   document.querySelectorAll('.monitor-timer-dialog').forEach(dialog => { dialog.hidden = true; });
   document.querySelectorAll('.monitor-replay-video').forEach(video => video.pause());
   if (!route.startsWith('monitor-')) return;
