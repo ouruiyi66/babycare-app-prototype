@@ -921,6 +921,9 @@ export function mountMonitorPages(){
       pictureReady: () => picture.complete && (!picture.naturalWidth || picture.parentElement === imageSlot),
     };
   });
+  // Reorder the cards without changing the event indices used by playback and filters.
+  const [, fenceEvent, awakeEvent] = overviewEvents;
+  fenceEvent.row.parentElement.before(awakeEvent.row.parentElement);
   // Keep the same wake-up event consistent in the list, its sheets, and the device preview.
   phone.querySelectorAll(
     '[data-node-id="97:45083"], [data-node-id$=";97:45083"], [data-node-id="97:54552"], ' +

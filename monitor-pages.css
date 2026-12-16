@@ -190,6 +190,7 @@
 
 /* The date picker opens downward; the next-event control points forward. */
 .monitor-page [data-node-id$="97:45048"] [data-node-id="1:165"] img { transform: rotate(-90deg); }
+#monitor-events [id="node-23_13414"] { translate: -16px 0; }
 #monitor-events [id="node-23_13451"] img { transform: scaleX(-1); }
 /* The final playback control is fullscreen, not a second volume icon. */
 .monitor-page [id="node-97_56660"] { background: url('assets/monitor/fullscreen-figma.svg') center / 32px 32px no-repeat; }
