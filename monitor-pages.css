@@ -254,8 +254,42 @@
 #monitor-events [data-node-id="97:45273"] { height: 100% !important; }
 #monitor-events [data-node-id="97:45059"] { bottom: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 20px; }
 #monitor-events [data-node-id="97:45059"]::-webkit-scrollbar { display: none; }
-#monitor-events .monitor-overview-event-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-#monitor-events .monitor-overview-event-picture[hidden] { display: none; }
+#monitor-events [data-node-id="I97:45057;6372:251318"] { background: #e7e1d8; }
+#monitor-events :is(.monitor-overview-event-picture, .monitor-overview-event-video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+#monitor-events .monitor-overview-event-video[hidden] { display: none; }
+
+/* Keep the Figma backdrop in page coordinates while the timeline scrolls over it. */
+#monitor-album {
+  --album-header-height: 176px;
+  --album-fade-height: 12px;
+  --album-timeline-fade: linear-gradient(to bottom, transparent, black var(--album-fade-height));
+}
+.monitor-album-backdrop { pointer-events: none; }
+.monitor-album-header {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--album-header-height);
+  z-index: 1;
+}
+#monitor-album > .monitor-scroll {
+  top: var(--album-header-height);
+  scroll-padding-top: var(--album-fade-height);
+  -webkit-mask-image: var(--album-timeline-fade);
+  mask-image: var(--album-timeline-fade);
+}
+#monitor-album .monitor-scroll > [data-node-id="100:69315"] { background: transparent; }
+#monitor-album [data-node-id="100:69340"] {
+  top: var(--album-fade-height);
+  padding-bottom: 24px;
+}
+#monitor-album [data-node-id="100:69321"] { top: calc(var(--album-fade-height) + 8px); }
 
 /* Keep the original Figma age-label SVGs and text above each album photo. */
 #monitor-album [data-name="标签-弹窗标签"] {

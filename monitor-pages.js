@@ -95,6 +95,7 @@ export function parkMonitorPages(route){
 }
 export function disposeMonitorPages(){
   clearTimeout(monitorTimer);cancelAnimationFrame(replayAnimation);
+  pages.get('monitor-events')?.stopOverviewPlayback?.();
   if(sharedReplayVideo){sharedReplayVideo.pause();sharedReplayVideo.removeAttribute('src');sharedReplayVideo.load();sharedReplayVideo=null;}
   parkMonitorPages(null);pages.clear();loopIcons={};
 }
@@ -163,6 +164,19 @@ function buildPage(route,[source,label]){
       corner.src = artwork('assets/monitor/fullscreen-corner-2.svg');
       icon.append(corner);
     });
+    if (route === 'monitor-album') {
+      const background = scroll.querySelector('[data-node-id="100:69316"]');
+      background.classList.add('monitor-album-backdrop');
+      background.setAttribute('aria-hidden', 'true');
+
+      const header = document.createElement('header');
+      header.className = 'monitor-album-header';
+      header.append(
+        scroll.querySelector('[data-node-id="100:69413"]'),
+        scroll.querySelector('[data-node-id="100:69328"]'),
+      );
+      page.append(background, header);
+    }
     let saveScrollTimer=0;
     scroll.addEventListener('scroll', () => {
       const offset = scroll.scrollTop;clearTimeout(saveScrollTimer);
@@ -607,23 +621,38 @@ export function mountMonitorPages(){
     target(page, guideButtons[i - 1], i >= 4 ? endGuide : () => go(`monitor-guide-${i + 1}`), i === 4 ? '我知道啦' : '下一步');
   }
   const events = phone.querySelector('#monitor-events');
-  // The overview uses still images as a replay preview; only the timeline moves.
-  const eventRows = ['97:45061', '97:45068', '97:45075'].map(id => events.querySelector(`[data-node-id="${id}"]`));
+  const overviewPosters = [
+    ['97:45061', 'assets/monitor/event-cry-poster.webp'],
+    ['97:45068', 'assets/monitor/event-fence-poster.webp'],
+    ['97:45075', 'assets/monitor/event-awake-poster.webp'],
+  ].map(([id, source]) => {
+    const picture = new Image();
+    picture.className = 'monitor-overview-event-picture';
+    picture.alt = '';
+    return { row: events.querySelector(`[data-node-id="${id}"]`), picture, source };
+  });
   const imageSlot = events.querySelector('[data-node-id="I97:45057;6372:251318"]');
-  const replayPicture = document.createElement('img');
-  replayPicture.className = 'monitor-overview-event-picture'; replayPicture.alt = ''; replayPicture.hidden = true;
-  imageSlot?.append(replayPicture);
+  const overviewVideo = document.createElement('video');
+  overviewVideo.className = 'monitor-overview-event-video';
+  overviewVideo.src = 'assets/monitor/event-replay.mp4';
+  overviewVideo.preload = 'none';
+  overviewVideo.muted = true;
+  overviewVideo.playsInline = true;
+  overviewVideo.hidden = true;
+  imageSlot.replaceChildren(overviewVideo);
   const playControl = events.querySelector('[data-node-id="I97:45086;173:20683"]');
   const playIcon = playControl?.querySelector('[id="node-23_13425"]');
   const originalPlayIcon = playIcon?.innerHTML;
   const timeline = events.querySelector('[data-node-id="I97:45086;7247:47704"]');
   const movingTimeline = timeline ? [...timeline.querySelectorAll('[data-node-id]')].filter(node => /;173:206(27|60|61|62|63|64|65|66|67|69)$|;7247:48558$|;7988:112273$/.test(node.dataset.nodeId)) : [];
-  let overviewPlaying = false, overviewPosition = 0, overviewTick = 0, overviewLast = 0, overviewEvent = 0;
+  let overviewPlaying = false, overviewPosition = 0, overviewTick = 0, overviewLast = 0, overviewEvent = null;
   const paintOverview = () => {
     if (playIcon) playIcon.innerHTML = overviewPlaying ? '<svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M11 8v16M21 8v16" stroke="#111" stroke-width="4" stroke-linecap="round"/></svg>' : originalPlayIcon;
     if (playControl) playControl.setAttribute('aria-label', overviewPlaying ? '暂停' : '播放');
     movingTimeline.forEach(node => { node.style.translate = `${-overviewPosition}px 0`; });
-    eventRows.forEach((row, index) => { if (row?.parentElement) row.parentElement.style.border = index === overviewEvent ? '1px solid #e1004240' : '1px solid transparent'; });
+    overviewPosters.forEach(({ row }, index) => {
+      row.parentElement.style.border = index === overviewEvent ? '1px solid #e1004240' : '1px solid transparent';
+    });
   };
   const tickOverview = now => {
     if (!overviewPlaying || location.hash !== '#monitor-events') { overviewLast = 0; return; }
@@ -633,21 +662,66 @@ export function mountMonitorPages(){
     overviewTick = requestAnimationFrame(tickOverview);
   };
   const setOverviewPlaying = playing => {
-    overviewPlaying = playing; overviewLast = 0; cancelAnimationFrame(overviewTick); paintOverview();
-    if (playing) overviewTick = requestAnimationFrame(tickOverview);
+    overviewPlaying = playing && overviewEvent !== null;
+    overviewLast = 0;
+    cancelAnimationFrame(overviewTick);
+    if (overviewPlaying && overviewEvent === 0) overviewVideo.play().catch(() => {});
+    else overviewVideo.pause();
+    paintOverview();
+    if (overviewPlaying) overviewTick = requestAnimationFrame(tickOverview);
+  };
+  overviewVideo.addEventListener('playing', () => {
+    if (overviewPlaying && overviewEvent === 0) overviewVideo.hidden = false;
+  });
+  overviewVideo.addEventListener('ended', () => setOverviewPlaying(false));
+  overviewVideo.addEventListener('error', () => { overviewVideo.hidden = true; });
+
+  const showOverviewEvent = index => {
+    if (overviewEvent !== index) {
+      overviewVideo.pause();
+      overviewVideo.hidden = true;
+      if (overviewVideo.readyState > 0) overviewVideo.currentTime = 0;
+    }
+    overviewEvent = index;
+    overviewPosition = (index ?? 0) * 24;
+    const { picture } = overviewPosters[index ?? 0];
+    const showPicture = () => {
+      if (overviewEvent !== index || picture.parentElement === imageSlot) return;
+      imageSlot.querySelector('img')?.remove();
+      imageSlot.prepend(picture);
+    };
+    if (picture.complete && picture.naturalWidth) showPicture();
+    else picture.decode().then(showPicture, () => {});
+  };
+  const visibleOverviewEvents = () => overviewPosters
+    .map(({ row }, index) => row.parentElement.hidden ? null : index)
+    .filter(index => index !== null);
+  events.refreshOverviewEvent = () => {
+    for (const { picture, source } of overviewPosters) {
+      if (!picture.hasAttribute('src')) picture.src = source;
+    }
+    const available = visibleOverviewEvents();
+    if (available.includes(overviewEvent)) return;
+    const { selectedEvent } = readMonitorState();
+    showOverviewEvent(available.includes(selectedEvent) ? selectedEvent : (available[0] ?? null));
+    setOverviewPlaying(false);
   };
   const selectOverviewEvent = index => {
-    if (readMonitorState().deletedEvents.includes(index)) return;
-    overviewEvent = index; overviewPosition = index * 24;
-    const image = eventRows[index]?.querySelector('img');
-    if (image) { replayPicture.src = image.src; replayPicture.hidden = false; }
+    if (!visibleOverviewEvents().includes(index)) return;
+    showOverviewEvent(index);
     updateMonitorState({ selectedEvent: index });
     setOverviewPlaying(true);
   };
+  const stepOverviewEvent = step => {
+    const available = visibleOverviewEvents();
+    if (!available.length) return;
+    const position = available.indexOf(overviewEvent);
+    selectOverviewEvent(available[(position + step + available.length) % available.length]);
+  };
   events.stopOverviewPlayback = () => setOverviewPlaying(false);
   target(events, 'I97:45086;173:20683', () => setOverviewPlaying(!overviewPlaying), '播放');
-  target(events, 'node-23_13421', () => selectOverviewEvent((overviewEvent === null ? 0 : (overviewEvent + 2) % 3)), '上一条');
-  target(events, 'node-23_13451', () => selectOverviewEvent((overviewEvent === null ? 0 : (overviewEvent + 1) % 3)), '下一条');
+  target(events, 'node-23_13421', () => stepOverviewEvent(-1), '上一条');
+  target(events, 'node-23_13451', () => stepOverviewEvent(1), '下一条');
   target(events, '97:45048', () => go('monitor-event-date'), '选择日期');
   target(events, '97:45053', () => go('monitor-event-filter'), '筛选动态');
   const calendar = phone.querySelector('#monitor-event-date');
@@ -1110,6 +1184,7 @@ export function refreshMonitorScreen(route) {
       if (event) event.parentElement.hidden = state.deletedEvents.includes(index) ||
         !eventFilterMatches(state, filterTypes[index]);
     });
+    page.refreshOverviewEvent();
     const title = page.querySelector('[data-node-id="I97:45056;4766:142166;3644:78076"]');
     if (title) title.textContent = state.eventFilters?.length > 1 ? state.eventFilters.join('、') : state.eventFilter;
     const date = page.querySelector('[data-node-id="97:45049"]');
@@ -1263,7 +1338,8 @@ export function enterMonitorScreen(route) {
     const state = readMonitorState();
     const targetId = { '2026-07': '100:69341', '2026-06': '100:69391', '2026-05': '100:71096', '2026-04': '100:71127' }[state.albumMonth];
     const item = targetId && scroller?.querySelector(`[data-node-id="${targetId}"]`);
-    if (item && scroller) scroller.scrollTop = Math.max(0, item.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 188);
+    // The timeline starts just below the fade. Entry offsets are relative to it.
+    if (item) scroller.scrollTop = item.offsetTop;
     updateMonitorState({ albumJump: false });
   }
   if (route === 'monitor-music-timed') {
