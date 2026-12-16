@@ -5,6 +5,11 @@ const temporaryRoutes = new Set([
   'monitor-album-downloading', 'monitor-album-downloaded', 'seat-marking', 'seat-marked',
   'scene-template-toast', 'scene-create-toast', 'scene-save-toast', 'scene-run-toast',
 ]);
+const monitorBackRoutes = {
+  'monitor-events': 'monitor-detail',
+  'monitor-events-collapsed': 'monitor-detail',
+  'monitor-detail': 'dashboard',
+};
 const parentByRoute = {
   prepare: 'home', scan: 'prepare', found: 'scan', connecting: 'found',
   family: 'found', name: 'family', welcome: 'name',
@@ -22,11 +27,11 @@ const parentByRoute = {
   'cat-share': 'cat-growth',
   'seat-detail': 'dashboard', 'seat-settings-baby': 'seat-settings',
   'seat-settings-alert': 'seat-settings', 'seat-settings-age': 'seat-settings',
-  'monitor-detail': 'dashboard', 'monitor-album-date': 'monitor-album',
+  'monitor-album-date': 'monitor-album',
   'monitor-album-item': 'monitor-album', 'monitor-album-grid': 'monitor-album',
   'monitor-album-manage': 'monitor-album-grid', 'monitor-album-selected': 'monitor-album-manage',
   'monitor-event-date': 'monitor-events', 'monitor-event-filter': 'monitor-events',
-  'monitor-event-more': 'monitor-events', 'monitor-events-collapsed': 'monitor-events',
+  'monitor-event-more': 'monitor-events',
   'monitor-report-info': 'monitor-report', 'monitor-tracking': 'monitor-settings',
   'monitor-fence': 'monitor-tracking', 'monitor-ai-care': 'monitor-settings',
   'assistant-14': 'assistant-13', 'assistant-15': 'assistant-13',
@@ -81,11 +86,11 @@ export function createRouteHistory() {
     return index;
   }
 
-  function previous(from = index) {
+  function previous(from = index, destination) {
     const current = entries[from]?.route;
     for (let step = entries[from]?.parent ?? -1; step >= 0; step = entries[step].parent) {
       const { route } = entries[step];
-      if (route && route !== current && !temporaryRoutes.has(route)) return step;
+      if (route && route !== current && !temporaryRoutes.has(route) && (!destination || route === destination)) return step;
     }
     return -1;
   }
@@ -109,8 +114,7 @@ export function createRouteHistory() {
     record,
     previous,
     routeAt: at => entries[at]?.route,
-    back() {
-      const target = previous();
+    back(target = previous()) {
       if (target < 0) return false;
       const entry = entries[target];
       const current = window.navigation?.currentEntry;
@@ -165,13 +169,15 @@ export function mountTopBack(stage, navigation, beforeBack) {
       const control = [...page.querySelectorAll(selector)].find(visible);
       if (control) { control.click(); return; }
     }
-    const destination = navigation.routeAt(navigation.previous());
+    const monitorDestination = monitorBackRoutes[page.id];
+    const target = navigation.previous(undefined, monitorDestination);
+    const destination = navigation.routeAt(target);
     if (destination) {
       beforeBack(page.id, destination);
-      pendingBack = navigation.back();
+      pendingBack = navigation.back(target);
       return;
     }
-    const fallback = routeAttributes.map(attribute => original?.dataset[attribute]).find(Boolean) ||
+    const fallback = monitorDestination || routeAttributes.map(attribute => original?.dataset[attribute]).find(Boolean) ||
       parentByRoute[page.id] || parentByGroup[page.id.split('-')[0]] || 'home';
     if (fallback !== page.id) {
       beforeBack(page.id, fallback);
