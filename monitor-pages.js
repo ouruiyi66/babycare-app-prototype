@@ -386,6 +386,13 @@ function buildPage(route,[source,label]){
       dimmer.replaceChildren();
       dimmer.classList.add('monitor-guide-shade');
     }
+    const eventList = scroll.querySelector('[data-node-id="97:45059"], [data-node-id$=";97:45059"], [data-node-id="97:54528"]');
+    if (eventList) {
+      // Playback and filters still identify each event by its original ID.
+      const awake = eventList.querySelector(':scope > :is([data-node-id="97:45074"], [data-node-id$=";97:45074"], [data-node-id="97:54543"])');
+      const crying = eventList.querySelector(':scope > :is([data-node-id="97:45060"], [data-node-id$=";97:45060"], [data-node-id="97:54529"])');
+      if (awake && crying) crying.before(awake);
+    }
     if (route === 'monitor-fullscreen') {
       // Use the exact Figma vectors for the four landscape control icons.
       for (const [selector, source] of [
@@ -416,11 +423,10 @@ function buildPage(route,[source,label]){
     }
     if (route === 'monitor-album' || route === 'monitor-album-date') {
       for (const oldBadge of scroll.querySelectorAll('[data-name="标签-弹窗标签"]')) {
-        const badge = new Image(52, 17);
+        const badge = document.createElement('span');
         badge.className = 'monitor-album-age-badge';
-        badge.src = artwork('assets/monitor/album-age-badge.svg');
-        badge.alt = '3个月9天';
-        badge.draggable = false;
+        badge.setAttribute('role', 'img');
+        badge.setAttribute('aria-label', '3个月9天');
         oldBadge.parentElement.classList.add('monitor-album-photo');
         oldBadge.replaceWith(badge);
       }
@@ -921,9 +927,6 @@ export function mountMonitorPages(){
       pictureReady: () => picture.complete && (!picture.naturalWidth || picture.parentElement === imageSlot),
     };
   });
-  // Reorder the cards without changing the event indices used by playback and filters.
-  const [, fenceEvent, awakeEvent] = overviewEvents;
-  fenceEvent.row.parentElement.before(awakeEvent.row.parentElement);
   // Keep the same wake-up event consistent in the list, its sheets, and the device preview.
   phone.querySelectorAll(
     '[data-node-id="97:45083"], [data-node-id$=";97:45083"], [data-node-id="97:54552"], ' +
