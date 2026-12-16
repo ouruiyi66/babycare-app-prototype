@@ -124,11 +124,11 @@ export function createRouteHistory() {
     record,
     previous,
     routeAt: at => entries[at]?.route,
-    back(target = previous()) {
+    back(target = previous(), { replaceHash = false } = {}) {
       if (target < 0) return false;
       const entry = entries[target];
-      const current = window.navigation?.currentEntry;
-      const destination = window.navigation?.entries().find(candidate =>
+      const current = !replaceHash && window.navigation?.currentEntry;
+      const destination = current && window.navigation.entries().find(candidate =>
         candidate.key === entry.nativeKey && candidate.url === entry.url);
       // Hash updates during document load can share a single browser entry.
       // Traverse only after checking that the destination really exists in this document.
@@ -184,7 +184,8 @@ export function mountTopBack(stage, navigation, beforeBack) {
     const destination = navigation.routeAt(target);
     if (destination) {
       beforeBack(page.id, destination);
-      pendingBack = navigation.back(target);
+      // A known parent can be reached by its hash without asking WebKit to traverse transient entries.
+      pendingBack = navigation.back(target, { replaceHash: Boolean(parents) });
       return;
     }
     const fallback = parents?.[0] || routeAttributes.map(attribute => original?.dataset[attribute]).find(Boolean) ||
