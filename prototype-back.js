@@ -63,19 +63,20 @@ export function createRouteHistory() {
   const session = Math.random().toString(36).slice(2);
   const entries = [];
   let index = -1;
-  let replacement = false;
+  let replacement = null;
 
   function sync() {
     const marker = history.state?.[historyKey];
-    if (marker?.session === session && entries[marker.index]?.url === location.href) {
+    if (!replacement && marker?.session === session && entries[marker.index]?.url === location.href) {
       index = marker.index;
       return index;
     }
-    const current = replacement ? index : index + 1;
+    const current = replacement?.index ?? index + 1;
+    const parent = replacement?.parent ?? index;
     entries.splice(current);
-    entries[current] = { url: location.href, parent: replacement ? -1 : index };
+    entries[current] = { url: location.href, parent, nativeKey: window.navigation?.currentEntry?.key };
     index = current;
-    replacement = false;
+    replacement = null;
     history.replaceState({ ...history.state, [historyKey]: { session, index } }, '');
     return index;
   }
@@ -111,11 +112,22 @@ export function createRouteHistory() {
     back() {
       const target = previous();
       if (target < 0) return false;
-      history.go(target - index);
+      const entry = entries[target];
+      const current = window.navigation?.currentEntry;
+      const destination = window.navigation?.entries().find(candidate =>
+        candidate.key === entry.nativeKey && candidate.url === entry.url);
+      // Hash updates during document load can share a single browser entry.
+      // Traverse only after checking that the destination really exists in this document.
+      if (destination?.sameDocument && current && destination.index < current.index) {
+        history.go(destination.index - current.index);
+      } else {
+        replacement = { index: target, parent: entry.parent };
+        location.replace(entry.url);
+      }
       return true;
     },
     replace(route) {
-      replacement = true;
+      replacement = { index, parent: -1 };
       location.replace('#' + route);
     },
   };
