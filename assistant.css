@@ -27,3 +27,5 @@
 
 /* Opaque panel keeps the underlying conversation from showing through. */
 .assistant-sidebar-panel{background:linear-gradient(to bottom,#e4eefc 0%,#f3f8fc 28%,#f7f7f7 100%)}
+.assistant-toolbar-button { position:relative; background:transparent; }
+.assistant-toolbar-button > .assistant-toolbar-art { display:block; width:100%; height:100%; pointer-events:none; }

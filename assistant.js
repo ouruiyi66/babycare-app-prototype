@@ -18,6 +18,25 @@ export function syncAssistantSidebar(from,to){
 }
 const labelMap={'03':'点击说话','06':'新建对话','07':'选择输入','08':'选择宝宝档案','09':'切换到橙橙','10-1':'输入问题','11':'发送问题','12':'添加照片','13':'选择照片','14':'选择宝宝照片','15':'使用所选照片','16':'输入照片问题','17':'发送照片问题','18':'查看对话记录','20':'删除对话','21':'确认删除'};
 function action(el,target,label){el.dataset.assistantRoute=target;el.dataset.hotspot='';el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',label);el.classList.add('assistant-action');}
+const toolbarButtons=[
+ {iconId:'node-1_215',asset:'assistant-toolbar-history-figma.png',route:'assistant-19',label:'历史对话'},
+ {iconId:'node-1_220',asset:'assistant-toolbar-new-chat-figma.png',route:'assistant-07',label:'新建对话'},
+];
+function mountAssistantToolbar(page,interactive=true){
+ const entryButtons=page.id==='ai'?page.querySelectorAll('.ai-top .pill'):null;
+ toolbarButtons.forEach(({iconId,asset,route,label},index)=>{
+  const button=entryButtons?.[index]??page.querySelector(`[id="${iconId}"]`)?.parentElement;
+  if(!button)return;
+  const image=document.createElement('img');
+  image.src=`assets/${asset}`;
+  image.alt='';
+  image.draggable=false;
+  image.className='assistant-toolbar-art';
+  button.classList.add('assistant-toolbar-button');
+  button.replaceChildren(image);
+  if(interactive)action(button,route,label);
+ });
+}
 function hit(page,b,spec,target,label,sourceId){const existing=sourceId?node(page,sourceId):null;if(existing&&!['描边','底色'].includes(existing.dataset.name)){action(existing,target,label);existing.dataset.sourceNodeId=sourceId;return existing;}const el=document.createElement('div');el.className='assistant-hit';Object.assign(el.style,{left:`${b.x-spec.b.x}px`,top:`${b.y-spec.b.y}px`,width:`${b.width}px`,height:`${b.height}px`});el.dataset.sourceNodeId=sourceId||'';if(existing&&['描边','底色'].includes(existing.dataset.name))el.style.borderRadius='32px';action(el,target,label);const origin=page.querySelector('.assistant-origin');if(origin&&b.y-spec.b.y>=119&&b.y-spec.b.y+b.height<=684)origin.append(el);else page.append(el);return el;}
 function normalize(root){
  root.querySelectorAll('p,h1,h2,h3').forEach(p=>p.style.margin='0');
@@ -101,11 +120,9 @@ export function mountAssistant(onClose){
    page.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();}down=null;},true);
   }
   if(spec.name==='15'){page.querySelectorAll('[data-assistant-route="assistant-16"]').forEach(el=>{delete el.dataset.assistantRoute;delete el.dataset.hotspot;el.removeAttribute('role');el.removeAttribute('tabindex');el.removeAttribute('aria-label');});const done=document.createElement('button');done.className='assistant-photo-confirm';action(done,'assistant-16','使用所选照片');page.append(done);}
-  if(!['19','20','21','22'].includes(spec.name)){
-   const historyIcon=page.querySelector('[id="node-1_215"]');
-   const newChatIcon=page.querySelector('[id="node-1_220"]');
-   if(historyIcon?.parentElement)action(historyIcon.parentElement,'assistant-19','历史对话');
-   if(newChatIcon?.parentElement)action(newChatIcon.parentElement,'assistant-07','新建对话');
+  const sidebar=['19','20','21','22'].includes(spec.name);
+  mountAssistantToolbar(page,!sidebar);
+  if(!sidebar){
    const photoPanel=spec.name==='14'?node(page,'131:40946'):spec.name==='15'?node(page,'131:41165'):null;
    for(const icon of page.querySelectorAll('[id="node-1_212"]')){
     const closesPhoto=photoPanel?.contains(icon);
@@ -132,8 +149,6 @@ export function mountAssistant(onClose){
   }
   if(spec.name==='07'){
    const bind=(el,to,label)=>{if(el)action(el,to,label);};
-   bind(node(page,'1:3417'),'assistant-19','历史对话');
-   bind(node(page,'1:3420'),'assistant-07','新建对话');
    bind(node(page,'131:40434'),'assistant-02','看看能帮助做什么');
    bind(node(page,'I131:40438;6247:38006;6247:34016'),'assistant-13','添加照片');
    const photoHit=document.createElement('button');photoHit.type='button';photoHit.className='assistant-hit';Object.assign(photoHit.style,{left:'32px',top:'720px',width:'36px',height:'36px',zIndex:'30',border:'0',background:'transparent',padding:'0'});action(photoHit,'assistant-13','添加照片');page.append(photoHit);
@@ -146,8 +161,7 @@ export function mountAssistant(onClose){
  }
  const entry=[...document.querySelectorAll('#ai .suggestions>div')].find(el=>el.textContent.includes('看看能帮助做什么'));action(entry,'assistant-02','看看能帮助做什么');
  const ai=document.querySelector('#ai');
- const history=ai.querySelector('.ai-top .pill:nth-child(1)'),fresh=ai.querySelector('.ai-top .pill:nth-child(2)');
- action(history,'assistant-19','历史对话');action(fresh,'assistant-07','新建对话');
+ mountAssistantToolbar(ai);
  action(ai.querySelector('.chat-input'),'assistant-08','文字输入');
  action(ai.querySelector('.input-plus'),'assistant-13','添加照片');
  action(ai.querySelector('.mic'),'assistant-04','语音输入');
