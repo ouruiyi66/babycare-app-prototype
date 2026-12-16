@@ -7,6 +7,7 @@ const ids=['94:28252','94:28271','94:28295','94:28407','94:28518','94:28639','94
 const names=['recommend','template','template-toast','template-home','add-menu','create','named','condition-sheet','condition','devices','state-selected','device-state','action-sheet','notification','notification-filled','confirm','detail','edit','reordered','create-toast','created-home','save-toast','saved-home','run-toast','experienced'];
 const routes=Object.fromEntries(ids.map((id,i)=>[id,`scene-${names[i]}`]));routes['1:5816']='scenes';
 const assetMap=new Map(channelAssets.map(a=>[a.id,a])),hidden=new Set(channelHidden),getFrame=id=>channelFrames.find(f=>f.id===id);
+const deviceArtwork=/* scene device artwork */{};
 let typeCancel=()=>{};
 let sceneNameTypeCancel=()=>{};
 const sceneStoreKey='babycare-test:scene-data';
@@ -89,7 +90,13 @@ function build(frame){
   const a=assetMap.get(r.id),pr=rows.get(r.parent),el=document.createElement(r.type==='TEXT'?'p':'div'),b=r.visual&&a?.file?a.render:r.b;
   el.className='channel-node';el.dataset.nodeId=r.id;el.dataset.name=r.name;
   Object.assign(el.style,{left:`${b.x-pr.b.x}px`,top:`${b.y-pr.b.y}px`,width:`${Math.max(1,b.width)}px`,height:`${Math.max(1,b.height)}px`});
-  if(r.visual&&a?.file){const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.src=artwork(a.file);img.alt='';img.draggable=false;el.append(img);}
+  if(r.visual&&a?.file){
+   const img=document.createElement('img');
+   const devicePicture=r.name==='详情页设备选择';
+   img.loading=devicePicture?'eager':'lazy';
+   img.decoding=devicePicture?'sync':'async';
+   img.src=deviceArtwork[a.file]||artwork(a.file);img.alt='';img.draggable=false;el.append(img);
+  }
   else if(r.type==='TEXT'){typeStyle(el,r);if(r.opacity!==undefined)el.style.opacity=r.opacity;el.style.textAlign=(r.textAlignHorizontal||'LEFT').toLowerCase();el.textContent=r.text;}
   else if(!r.visual)decorate(el,r);
   for(const reaction of ['94:28746','94:28861'].includes(r.id)?[]:r.reactions||[]){if(reaction.trigger?.type!=='ON_CLICK')continue;const action=(reaction.actions||[reaction.action]).find(a=>a?.destinationId);if(routes[action?.destinationId])wire(el,routes[action.destinationId],r.name==='返回热区'?'关闭弹层':r.name);}
@@ -259,7 +266,12 @@ function paintDeviceActions(){
  for(const [route,parentId,ids,addId,periodId] of definitions){
   const page=document.getElementById(route),parent=page?.querySelector(`[data-node-id="${parentId}"]`),add=page?.querySelector(`[data-node-id="${addId}"]`),period=periodId&&page?.querySelector(`[data-node-id="${periodId}"]`);if(!parent||!add)continue;
   parent.querySelectorAll('[data-rendered-action], [data-rendered-connector]').forEach(el=>el.remove());parent.querySelectorAll('[data-name="依次运行连接"]').forEach(el=>{el.style.display='none';});const templates=ids.map(id=>page.querySelector(`[data-node-id="${id}"]`));templates.forEach(el=>{if(el)el.style.display='none';});
-  draftActions.forEach((action,index)=>{const typeIndex=action.type==='delay'?1:action.type==='notice'?2:0,template=templates[typeIndex];if(!template)return;const card=template.cloneNode(true);card.style.display='';card.style.top=`${index*84}px`;card.removeAttribute('data-node-id');card.dataset.renderedAction=String(index);card.querySelectorAll('[data-channel-route]').forEach(unwire);unwire(card);const label=card.querySelector('p');if(label){label.textContent=action.type==='device'&&action.label==='播放安抚音乐'?`播放安抚音乐-${selectedDeviceMusic}`:action.label;label.style.width='231px';}if(action.type==='device'||action.type==='cat'){const icon=card.querySelector('[data-name="详情页设备选择"] img');if(icon)icon.src=action.type==='cat'?'assets/updated-device-cat.png':'assets/channel-1937051174.png';}
+  draftActions.forEach((action,index)=>{const typeIndex=action.type==='delay'?1:action.type==='notice'?2:0,template=templates[typeIndex];if(!template)return;const card=template.cloneNode(true);card.style.display='';card.style.top=`${index*84}px`;card.removeAttribute('data-node-id');card.dataset.renderedAction=String(index);card.querySelectorAll('[data-channel-route]').forEach(unwire);unwire(card);const label=card.querySelector('p');if(label){label.textContent=action.type==='device'&&action.label==='播放安抚音乐'?`播放安抚音乐-${selectedDeviceMusic}`:action.label;label.style.width='231px';}
+   if(action.type==='device'||action.type==='cat'){
+    const icon=card.querySelector('[data-name="详情页设备选择"] img');
+    const source=action.type==='cat'?'assets/updated-device-cat.png':'assets/channel-1937051174.png';
+    if(icon)icon.src=deviceArtwork[source]||source;
+   }
    if(route==='scene-detail'){
     card.dataset.hotspot='';card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',`修改${action.label}，长按调整顺序`);
     let pressTimer=0,pressStart=null,longPressed=false;

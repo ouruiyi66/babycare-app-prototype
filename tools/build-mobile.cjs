@@ -26,6 +26,16 @@ function bundle(name,core=false){
  const seatFiles=Object.keys(map).filter(k=>k.startsWith('assets/seat-raw-'));
  let source=read(name+'.js');
  if(name==='cat-details')source=source.replace("/* cat upgrade artwork */'cat-upgrade-user.png'",JSON.stringify(inline('assets/cat-upgrade-user.png')));
+ if(name==='channel'){
+  // Keep these small device images available when a scene picker or action card first appears.
+  const images=[
+   'channel-1937051174.png','channel-607092972.png','channel-44852290.png',
+   'channel-1867881357.png','channel--1329919857.png','updated-device-cat.png',
+  ].map(image=>'assets/'+image);
+  source=source.replace('/* scene device artwork */{}',JSON.stringify(Object.fromEntries(
+   images.map(image=>[image,inline(map[image]||image)])
+  )));
+ }
  if(name==='seat-details'){
   source=source.replace('/* seat artwork */{}',JSON.stringify(Object.fromEntries(seatFiles.map(k=>[k.slice(16,-4),map[k]]))))
    .replace('/* tilt artwork */[]',JSON.stringify(Array.from({length:31},(_,i)=>map['assets/seat-tilt-recline/'+String(i+1).padStart(3,'0')+'.png'])));
