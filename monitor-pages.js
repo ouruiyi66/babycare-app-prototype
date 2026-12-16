@@ -378,6 +378,7 @@ function buildPage(route,[source,label]){
         badge.src = artwork('assets/monitor/album-age-badge.svg');
         badge.alt = '3个月9天';
         badge.draggable = false;
+        oldBadge.parentElement.classList.add('monitor-album-photo');
         oldBadge.replaceWith(badge);
       }
     }

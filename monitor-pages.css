@@ -325,7 +325,6 @@
 #monitor-album {
   --album-header-height: 176px;
   --album-fade-height: 12px;
-  --album-timeline-fade: linear-gradient(to bottom, transparent, black var(--album-fade-height));
 }
 .monitor-album-backdrop { pointer-events: none; }
 .monitor-album-header {
@@ -334,11 +333,19 @@
   height: var(--album-header-height);
   z-index: 1;
 }
+/* Fade the header edge without masking the mobile scroll layer. */
+.monitor-album-header::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: var(--album-fade-height);
+  background: linear-gradient(to bottom, #f7f7f7, transparent);
+  pointer-events: none;
+}
 #monitor-album > .monitor-scroll {
   top: var(--album-header-height);
   scroll-padding-top: var(--album-fade-height);
-  -webkit-mask-image: var(--album-timeline-fade);
-  mask-image: var(--album-timeline-fade);
+  z-index: 0;
 }
 #monitor-album .monitor-scroll > [data-node-id="100:69315"] { background: transparent; }
 #monitor-album [data-node-id="100:69340"] {
@@ -348,6 +355,7 @@
 #monitor-album [data-node-id="100:69321"] { top: calc(var(--album-fade-height) + 8px); }
 
 /* Align the age badge with the timestamp on the other side of each photo. */
+.monitor-album-photo { isolation: isolate; }
 .monitor-album-age-badge {
   position: absolute;
   right: 12px;
