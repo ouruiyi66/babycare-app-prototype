@@ -122,7 +122,7 @@ function render(afterSeatExit=false){
   if(!hasRendered&&target!=='home')document.getElementById('home').hidden=true;
   if(Object.hasOwnProperty.call(loaders,key)&&!features[key]){requestFeature(key,location.hash.slice(1));return;}
   if(parked.has(key)){document.getElementById('phone').append(parked.get(key));parked.delete(key);}
-  const next=features.scene?.resolveChannelRoute(target)||target;
+  const next=key==='profile'?features.profile.resolveProfileRoute(target):features.scene?.resolveChannelRoute(target)||target;
   if(key==='monitor')features.monitor.activateMonitorPage(next);
   screens=[...document.querySelectorAll('#phone > .screen[id]')];
   if(!screens.some(x=>x.id===next)){location.hash='home';return;}

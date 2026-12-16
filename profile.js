@@ -3,6 +3,19 @@ import templates from './profile-templates.js?v=mobile-opt-1';
 import {profileSpecs} from './profile-map.js?v=review-1203-r3';
 const rootId='169:63076',catId='169:64016',byId=new Map(profileSpecs.map(s=>[s.id,s]));
 const routeFor=id=>id===rootId?'profile':id===catId?'cat-preview':byId.has(id)?'profile-'+id.split(':')[1]:({'94:33407':'dashboard','94:33496':'scenes','94:33524':'ai'}[id]);
+const babyList = 'profile-63201';
+const addedBabyList = 'profile-63273';
+const babyDetail = 'profile-63283';
+const deleteBabyDialog = 'profile-63295';
+const addedBabyKey = 'babycare-test:profile-added-baby';
+
+export function resolveProfileRoute(route) {
+  if (![babyList, addedBabyList, babyDetail, deleteBabyDialog].includes(route)) return route;
+  const babyAdded = localStorage.getItem(addedBabyKey) === '1';
+  if (route === babyList || route === addedBabyList) return babyAdded ? addedBabyList : babyList;
+  return babyAdded ? route : babyList;
+}
+
 const node=(p,id)=>p.querySelector(`[data-node-id="${id}"]`);
 function wire(el,route,label){el.dataset.profileRoute=route;el.dataset.hotspot='';el.setAttribute('role','button');el.setAttribute('aria-label',label);el.tabIndex=0;el.classList.add('profile-action');}
 function normalize(root){root.querySelectorAll('p,h1,h2,h3').forEach(p=>p.style.margin='0');root.querySelectorAll('img').forEach(i=>i.draggable=false);root.querySelectorAll('[data-name="icon_24px/箭头"]').forEach(el=>{if(!/(?:size-|w-\[|h-\[)/.test(el.className)){el.style.width='24px';el.style.height='24px';el.style.transform='scaleX(-1)';}});root.querySelectorAll('[data-name]').forEach(el=>{if(/Status Bar|Home Indicator/.test(el.dataset.name))el.style.visibility='hidden';});root.querySelectorAll('[class~="bg-[red]"]').forEach(el=>el.remove());}
@@ -42,7 +55,17 @@ export function mountProfile(){
   if(spec.id==='169:63523')node(page,'169:63525')?.setAttribute('aria-label','打开智能玩具猫详情');
   if(!isHome)document.querySelector('.status-bar').before(page);
  }
- const phone=document.querySelector('#phone');phone.addEventListener('click',e=>{const el=e.target.closest('[data-profile-route]');if(!el||e.defaultPrevented||el.closest('[inert]')||el.getAttribute('aria-disabled')==='true')return;location.hash=el.dataset.profileRoute;});phone.addEventListener('keydown',e=>{if([' ','Enter'].includes(e.key)&&e.target.matches('[data-profile-route]')){e.preventDefault();e.target.click();}});
+ const phone = document.querySelector('#phone');
+ phone.addEventListener('click', event => {
+   const target = event.target.closest('[data-profile-route]');
+   if (!target || event.defaultPrevented || target.closest('[inert]') || target.getAttribute('aria-disabled') === 'true') return;
+   const from = target.closest('.profile-page')?.id;
+   const to = target.dataset.profileRoute;
+   if (from === 'profile-63261' && to === addedBabyList) localStorage.setItem(addedBabyKey, '1');
+   if (from === deleteBabyDialog && to === babyList) localStorage.removeItem(addedBabyKey);
+   location.hash = to;
+ });
+ phone.addEventListener('keydown',e=>{if([' ','Enter'].includes(e.key)&&e.target.matches('[data-profile-route]')){e.preventDefault();e.target.click();}});
 }
 export function enterProfile(route){if(!route.startsWith('profile-')||route==='profile-empty')return;const page=document.getElementById(route);if(!page)return;page.querySelector('.profile-scroll')?.scrollTo(0,0);}
 
