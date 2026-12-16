@@ -36,6 +36,7 @@ html,body{margin:0;height:100%;background:#e8e8e8;font-family:-apple-system,Blin
 /* The verification message appears after the page transition. */
 #modal:not([hidden]){animation:verification-mask-in 200ms ease-out both}
 #modal:not([hidden]) .alert{animation:verification-alert-in 240ms cubic-bezier(.22,.61,.36,1) both}
+body:has(#modal:not([hidden])) .preview-shortcuts{visibility:hidden}
 @keyframes verification-mask-in{from{opacity:0}to{opacity:1}}
 @keyframes verification-alert-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#modal:not([hidden]),#modal:not([hidden]) .alert{animation:none}}

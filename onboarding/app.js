@@ -52,6 +52,24 @@ let introArt=$('[data-node-id="57:14165"]',$('#intro'));introArt.innerHTML='<img
 $('[data-node-id="57:8658"]',$('#login')).style.visibility='hidden';$('[data-node-id="57:9360"]',$('#verify')).style.visibility='hidden';const phone=native('login','phone-field','请输入手机号码','tel'), code=native('verify','code-field','请输入验证码','text');code.maxLength=6;code.inputMode='numeric';
 const agreement=$('[data-node-id="57:13952"]',$('#login'));const originalCircle=$('[data-node-id="I57:13952;499:19221"]',agreement);originalCircle.style.visibility='hidden';const checkbox=document.createElement('button');checkbox.className='checkmark';checkbox.type='button';checkbox.setAttribute('role','checkbox');checkbox.setAttribute('aria-checked','false');checkbox.setAttribute('aria-label','同意用户协议与隐私政策');$('#login').append(checkbox);checkbox.onclick=()=>checkbox.setAttribute('aria-checked',checkbox.getAttribute('aria-checked')!=='true');
 hot('login','send-hotspot','获取验证码',()=>{if(checkbox.getAttribute('aria-checked')!=='true'){agreement.classList.remove('shake');void agreement.offsetWidth;agreement.classList.add('shake');return}if(!phone.value.trim()){phone.focus();return}phone.blur();$('[data-node-id="57:14085"] p',$('#verify')).textContent='已发送至 '+maskPhone(phone.value.trim());show('verify').then(()=>{if(!$('#verify').hidden)$('#modal').hidden=false})});$('#close').onclick=()=>{$('#modal').hidden=true};hot('verify','enter-hotspot','验证并登录',()=>{if(!code.value.trim()){code.focus();return}code.blur();if(sessionStorage.getItem('prototype-cat-bound')!=='1'&&sessionStorage.getItem('babycare-test:home-guide-seen')!=='1')sessionStorage.setItem('babycare-test:home-guide-pending','1');show('home')});
+const verificationModal=$('#modal');
+verificationModal.addEventListener('click',event=>{
+ if(verificationModal.dataset.closing){event.stopImmediatePropagation();return;}
+ if(event.target!==verificationModal)return;
+ event.stopImmediatePropagation();
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){verificationModal.hidden=true;return;}
+ verificationModal.dataset.closing='true';
+ const panel=verificationModal.querySelector('.alert');
+ const options={duration:220,easing:'ease-in',fill:'forwards'};
+ const backdrop=verificationModal.animate([{opacity:getComputedStyle(verificationModal).opacity},{opacity:0}],options);
+ const slide=panel.animate([{translate:'0 0'},{translate:'0 48px'}],options);
+ Promise.allSettled([backdrop.finished,slide.finished]).then(()=>{
+  verificationModal.hidden=true;
+  delete verificationModal.dataset.closing;
+  backdrop.cancel();
+  slide.cancel();
+ });
+},true);
 function size(){
  // The keyboard changes the visible area, so fit the artwork to the layout viewport.
  const {clientWidth:width,clientHeight:height}=document.documentElement;

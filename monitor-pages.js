@@ -648,9 +648,8 @@ export function mountMonitorPages(){
     if (backdrop) {
       backdrop.dataset.hotspot = ''; backdrop.setAttribute('role', 'button');
       backdrop.setAttribute('aria-label', '关闭安抚音乐'); backdrop.tabIndex = 0;
-      backdrop.addEventListener('click', () => go('monitor-detail'));
       backdrop.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); go('monitor-detail'); }
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); backdrop.click(); }
       });
     }
     for (const text of ['列表循环', '单曲循环']) textTarget(page, text, () => {
@@ -1068,12 +1067,6 @@ export function mountMonitorPages(){
     go('monitor-events');
   });
   textTarget(phone.querySelector('#monitor-event-more'), '下载', () => go('monitor-event-saved'));
-  const eventMore = phone.querySelector('#monitor-event-more');
-  const eventBackdrop = eventMore.querySelector('[class~="bg-[#00000080]"]');
-  if (eventBackdrop) {
-    eventBackdrop.dataset.hotspot = '';
-    eventBackdrop.addEventListener('click', () => go('monitor-events'));
-  }
   const manage = phone.querySelector('#monitor-album-manage');
   const photos = albumPhotos(manage);
   const selectedBadge = phone.querySelector('#monitor-album-selected [data-name="icon_20px/选择图片数量"]');

@@ -3,19 +3,30 @@ import {mountPrototypeState,notePrototypeRoute,resolvePrototypeRoute,applyProtot
 import {mountBindingScreens,wireBindingScreens,enterBindingScreen} from './binding.js?v=welcome-wave-1';
 import {mountTabScreens} from './tabs.js?v=scene-copy-restore-1';
 import {fitPhonePreview} from './preview-viewport.js?v=viewport-restore-1';
-import {readMonitorState} from './monitor-state.js';
+import {readMonitorState,updateMonitorState} from './monitor-state.js';
 import {createRouteHistory,mountTopBack} from './prototype-back.js';
-import {mountOverlayDismiss,hasOverlayMotion,animateOverlayEntry} from './overlay-dismiss.js?v=feedback-followup-2-mobile-opt-1';
+import {mountOverlayDismiss,hasOverlayMotion,animateOverlayEntry,overlayReturnRoutes} from './overlay-dismiss.js';
 mountBindingScreens();
 mountTabScreens();
-mountPrototypeState();
-mountOverlayDismiss(()=>features.ai?.getAssistantSidebarOrigin()||'ai');
 document.querySelector('.preview-controls')?.remove();
 fitPhonePreview();
 let screens=[...document.querySelectorAll('.screen')];
 let route='home', savedScroll=0,aiReturn='home', hasRendered=false;
 const mainChannels=new Set(['home','dashboard','scenes','scenes-empty','ai','profile','profile-empty']);
 const navigation=createRouteHistory();
+let overlayReturn;
+const overlayScroll=new WeakMap();
+const previewScrollAreas='.scroll-content,.tab-scroll,.monitor-scroll,.profile-scroll,.assistant-scroll,.channel-scroll,.detail-scroll,.seat-scroll';
+mountOverlayDismiss(from=>{
+ const destinations=overlayReturnRoutes(from,features.ai?.getAssistantSidebarOrigin()||'assistant-07');
+ const target=navigation.previous(undefined,destinations);
+ const destination=navigation.routeAt(target)||destinations[0];
+ overlayReturn={from,destination};
+ features.scene?.preserveSceneBackDraft(from,destination);
+ if(from.startsWith('monitor-guide-'))updateMonitorState({guideSeen:true});
+ if(!navigation.back(target,{replaceHash:true}))navigation.replace(destination);
+});
+mountPrototypeState();
 const updateTopBack=mountTopBack(document.getElementById('phone'),navigation,
  (from,to)=>features.scene?.preserveSceneBackDraft(from,to));
 let renderedEntry=-1;
@@ -115,13 +126,18 @@ function render(afterSeatExit=false){
   if(key==='monitor')features.monitor.activateMonitorPage(next);
   screens=[...document.querySelectorAll('#phone > .screen[id]')];
   if(!screens.some(x=>x.id===next)){location.hash='home';return;}
+  const dismissingOverlay=overlayReturn?.from===route&&[requested,next].includes(overlayReturn.destination);
+  overlayReturn=null;
   const closingAssistant=assistantExit?.from===route&&assistantExit.to===requested;
-  if(afterSeatExit!==true&&features.profile?.transitionProfileScreens(route,next,()=>render(true)))return;
-  if(!closingAssistant&&afterSeatExit!==true&&features.ai?.transitionAssistantScreens(route,next,()=>render(true)))return;
+  if(!dismissingOverlay&&afterSeatExit!==true&&features.profile?.transitionProfileScreens(route,next,()=>render(true)))return;
+  if(!dismissingOverlay&&!closingAssistant&&afterSeatExit!==true&&features.ai?.transitionAssistantScreens(route,next,()=>render(true)))return;
   assistantExit=null;
   if(next==='ai'&&route!=='ai'&&!route.startsWith('assistant-'))aiReturn=route;
   if(afterSeatExit!==true&&features.seat?.transitionSeatScreens(route,next,()=>render(true)))return;
   const priorPage=screens.find(x=>x.id===route);
+  if(priorPage&&route!==next&&hasOverlayMotion(next)&&!dismissingOverlay){
+    overlayScroll.set(priorPage,[...priorPage.querySelectorAll(previewScrollAreas)].map(area=>[area,area.scrollLeft,area.scrollTop]));
+  }
   features.ai?.syncAssistantSidebar(route,next);
   const returning=entry<renderedEntry||navigation.routeAt(navigation.previous(renderedEntry))===next;
   let ghost=null;
@@ -131,7 +147,7 @@ function render(afterSeatExit=false){
   const bindingSlide=(route==='family'&&next==='name')||(route==='name'&&next==='family');
   const aiEntry=next==='ai'&&mainChannels.has(route)&&route!=='ai';
   const aiChannelSlide=!closingAssistant&&(route==='ai'||route.startsWith('assistant-'))&&mainChannels.has(next)&&next!=='ai';
-  const canAnimate=hasRendered&&next!==route&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canAnimate=!dismissingOverlay&&hasRendered&&next!==route&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const connectionFade=canAnimate&&afterSeatExit!==true&&route==='connecting'&&next==='family';
   const assistantFade=canAnimate&&closingAssistant;
   const slide=canAnimate&&afterSeatExit!==true&&(bindingSlide||aiChannelSlide)&&!special;
@@ -172,9 +188,10 @@ function render(afterSeatExit=false){
   renderedEntry=entry;
   if(route==='home')savedScroll=document.querySelector('.scroll-content').scrollTop;
   const tabFrom=route;
-  route=next;screens.forEach(x=>{const shouldHide=x.id!==route;if(x.hidden!==shouldHide)x.hidden=shouldHide;});
+  route=next;screens.forEach(x=>{const shouldHide=x.id!==route;if(x.hidden!==shouldHide)x.hidden=shouldHide;if(shouldHide&&x.hasAttribute('data-overlay-closing'))delete x.dataset.overlayClosing;});
   const seatDetail=document.getElementById('seat-detail');const buckleOverlay=route==='seat-buckle-alert';if(seatDetail){seatDetail.inert=buckleOverlay;if(buckleOverlay)seatDetail.hidden=false;}
   const page=screens.find(x=>x.id===route);
+  page.toggleAttribute('data-route-overlay',hasOverlayMotion(route));
   if(hasRendered && tabFrom==='monitor-detail' && route==='monitor-fullscreen' && !matchMedia('(prefers-reduced-motion: reduce)').matches){
     const fromFloating=document.querySelector('#monitor-detail').dataset.fullscreenFrom==='floating';
     page.animate([{transform:`rotate(-90deg) scale(${fromFloating ? .38 : .55})`,opacity:.75},{transform:'rotate(0deg) scale(1)',opacity:1}],{duration:420,easing:'cubic-bezier(.22,.8,.25,1)'});
@@ -228,7 +245,7 @@ function render(afterSeatExit=false){
   }
   // The privacy sheet opens from a hashchange event. Only a literal true signals a completed transition.
   const animateEntry=route==='monitor-privacy-select'?afterSeatExit!==true:!afterSeatExit;
-  if(hasRendered&&tabFrom!==route&&animateEntry)animateOverlayEntry(page,route);
+  if(!dismissingOverlay&&hasRendered&&tabFrom!==route&&animateEntry)animateOverlayEntry(page,route);
   hasRendered=true;
   if(route==='cat-entry'&&sessionStorage.getItem('babycare-test:cat-upgrade-seen')!=='1'){
     setTimeout(()=>{if(location.hash==='#cat-entry'&&sessionStorage.getItem('babycare-test:cat-upgrade-seen')!=='1'){sessionStorage.setItem('babycare-test:cat-upgrade-seen','1');location.hash='cat-upgrade';}},250);
@@ -237,7 +254,7 @@ function render(afterSeatExit=false){
     page.querySelector('.detail-modal-panel')?.animate([{opacity:0,translate:'0 16px',scale:'.96'},{opacity:1,translate:'0 0',scale:'1'}],{duration:300,easing:'cubic-bezier(.2,.75,.25,1)'});
   }
   if(['scene-template-home','scene-created-home','scene-saved-home','scene-experienced'].includes(route))sessionStorage.setItem('babycare-test:scene-route',route);
-  animateTabChange(tabFrom,route);
+  if(!dismissingOverlay)animateTabChange(tabFrom,route);
   document.querySelectorAll('.preview-controls a').forEach(a=>{if(a.hash===`#${route}`)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   document.title=`Babycare · ${screens.find(x=>x.id===route).getAttribute('aria-label')}`;
   if(route==='home')document.querySelector('.scroll-content').scrollTop=savedScroll;
@@ -245,13 +262,17 @@ function render(afterSeatExit=false){
   enterBindingScreen(route);
   if(key==='seat'||group(tabFrom)==='seat')features.seat?.enterSeatScreen(route);
   features.monitor?.enterMonitorScreen(route);
-  if(key==='scene'||group(tabFrom)==='scene')features.scene?.enterChannelScreen(route);
+  if(key==='scene'||group(tabFrom)==='scene')features.scene?.enterChannelScreen(route,dismissingOverlay);
   if(key==='ai'||group(tabFrom)==='ai')features.ai?.enterAssistantScreen(route);
   features.profile?.enterProfile(route);
+  if(dismissingOverlay){
+    for(const [area,left,top] of overlayScroll.get(page)||[])area.scrollTo({left,top,behavior:'instant'});
+    overlayScroll.delete(page);
+  }
   parkInactive(route);
   warmNext(route);
   applyPrototypeState();
-  updateTopBack(page);
+  updateTopBack(page,hasOverlayMotion(route));
   if(route!=='home')document.querySelector('.first-device-guide')?.remove();
   showFirstDeviceGuide(route);
   showSceneCompletionGuide(route);

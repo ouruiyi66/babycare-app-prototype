@@ -204,7 +204,7 @@ export function mountTopBack(stage, navigation, beforeBack) {
     goBack();
   }, true);
 
-  return next => {
+  return (next, overlay) => {
     pendingBack = false;
     if (original) {
       if (originalTabIndex === null) original.removeAttribute('tabindex');
@@ -214,6 +214,7 @@ export function mountTopBack(stage, navigation, beforeBack) {
     }
     button.remove();
     page = next;
+    if (overlay) return;
     const anchor = findBackControl(page);
     // A first-level page reached by a direct link has no preceding in-app page.
     if (!anchor && navigation.previous() < 0 && entryRoutes.has(page.id)) return;

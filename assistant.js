@@ -186,7 +186,7 @@ export function enterAssistantScreen(route){
  }
  if(spec.name==='02')animateLoading(page);if(spec.name==='04')playVoiceWave(page);if(spec.name==='11')typeQuestion(page);
  if(spec.name==='17'){const text=node(page,'131:40847')?.querySelector('p');if(text){page.dataset.typing='true';photoTypeCancel=typePreset({text:'宝宝脚尖走路正常吗？',write:value=>{text.textContent=value;},done:()=>{delete page.dataset.typing;}});}}
- const timed=spec.links.flatMap(l=>l.reactions).find(r=>r.trigger?.type==='AFTER_TIMEOUT');if(timed){const to=(timed.actions||[timed.action]).find(a=>a?.destinationId);timer=setTimeout(()=>{if(!page.hidden)location.hash=routes[to.destinationId];},timed.trigger.timeout*1000);}
+ const timed=spec.links.flatMap(l=>l.reactions).find(r=>r.trigger?.type==='AFTER_TIMEOUT');if(timed){const to=(timed.actions||[timed.action]).find(a=>a?.destinationId);timer=setTimeout(()=>{if(!page.hidden&&!page.hasAttribute('data-overlay-closing'))location.hash=routes[to.destinationId];},timed.trigger.timeout*1000);}
  if(spec.name==='03'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const reply=node(page,'131:40496');reply?.animate([{opacity:0,clipPath:'inset(0 0 86% 0)',transform:'translateY(5px)'},{opacity:1,clipPath:'inset(0 0 0 0)',transform:'translateY(0)'}],{duration:520,easing:'cubic-bezier(.2,.65,.2,1)'});}
 
 }

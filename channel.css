@@ -59,3 +59,4 @@
 
 /* Keep the scene creation back target above the fixed header and visual layers. */
 #scene-confirm > .scene-confirm-back { z-index: 20; }
+.scene-inline-menu{position:absolute;inset:0;z-index:60}
