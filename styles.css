@@ -21,8 +21,8 @@
 .preview-controls{display:none!important}body{gap:0}
 /* Button artwork exported directly from the corresponding Figma nodes. */
 #home .home-header .pill, #dashboard .home-header .pill { background: transparent; }
-#home .home-header .pill:first-child, #dashboard .home-header .pill:first-child { background: url('assets/home-figma/header-notice.svg') center no-repeat; }
-#home .home-header .pill:last-child, #dashboard .home-header .pill:last-child { background: url('assets/home-figma/header-add.svg') center no-repeat; }
+#home .home-header .pill:first-child { background: url('assets/home-figma/header-notice-cut.png') center / 100% 100% no-repeat; }
+#home .home-header .pill:last-child { background: url('assets/home-figma/header-add-cut.png') center / 100% 100% no-repeat; }
 #home .home-header .pill img, #dashboard .home-header .pill img { visibility: hidden; }
 #home .card-plus { background: none; border: 0; box-shadow: none; }
 #home .card-plus::before { content: ''; position: absolute; width: 76px; height: 76px; left: -15px; top: -7px; background: url('assets/home-figma/carousel-add.png') center / 76px 76px no-repeat; pointer-events: none; }
