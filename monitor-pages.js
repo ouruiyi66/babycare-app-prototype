@@ -80,6 +80,72 @@ function textTarget(root, text, handler) {
   return true;
 }
 
+const musicTimerOptions = [
+  ['99:66867', 10], ['99:66868', 20], ['99:66869', 30],
+  ['99:66870', 45], ['99:66871', 60], ['99:66873', 'sleep'],
+];
+
+function toggleMusicTimer(value) {
+  return updateMonitorState(state => {
+    state.musicTimer = state.musicTimer === value ? null : value;
+    return state;
+  }).musicTimer;
+}
+
+function wireMusicTimerOptions(dialog, onSelect) {
+  const uncheckedIcon = dialog.querySelector('[data-name="icon_16px/select"] img')?.src;
+  const choices = musicTimerOptions.map(([id, value]) => {
+    target(dialog, id, () => onSelect(toggleMusicTimer(value)), value === 'sleep' ? '宝宝入睡后关闭' : `定时${value}分钟`);
+    const option = dialog.querySelector(`[data-node-id="${id}"]`);
+    const icon = option.querySelector('[id="node-67_25779"] img, [data-name="icon_16px/select"] img');
+    return {option, icon, value};
+  });
+  const custom = dialog.querySelector('[data-node-id="I99:66873;448:11893"]');
+  if (custom) {
+    custom.setAttribute('aria-disabled', 'true');
+    custom.addEventListener('click', event => event.stopPropagation());
+  }
+  dialog.refreshMusicTimerOptions = timer => {
+    for (const {option, icon, value} of choices) {
+      const selected = timer === value;
+      option.setAttribute('aria-pressed', String(selected));
+      if (icon && uncheckedIcon) {
+        icon.src = selected ? 'assets/monitor/timer-selected.svg' : uncheckedIcon;
+        icon.style.clipPath = selected ? 'circle(50% at 50% 50%)' : 'none';
+      }
+    }
+  };
+}
+
+function mountMusicControls(page) {
+  const labels = [...page.querySelectorAll('p')];
+  const loopLabel = labels.find(el => ['列表循环', '单曲循环'].includes(el.textContent.trim()));
+  if (!loopLabel) return;
+  const loopButton = loopLabel.parentElement;
+  const options = loopButton.parentElement;
+  const timerLabel = [...options.querySelectorAll('p')].find(label => label !== loopLabel);
+  loopButton.classList.add('monitor-music-loop');
+  options.classList.add('monitor-music-options');
+  options.parentElement.classList.add('monitor-music-controls');
+  labels.find(el => el.textContent.trim() === '75%')?.parentElement.classList.add('monitor-music-volume');
+
+  const shuffle = document.createElement('button');
+  shuffle.type = 'button';
+  shuffle.className = 'monitor-music-shuffle';
+  shuffle.setAttribute('aria-label', '随机播放');
+  shuffle.disabled = true;
+  const art = document.createElement('img');
+  art.src = artwork('assets/monitor-music-shuffle.svg');
+  art.alt = '';
+  shuffle.append(art);
+  loopButton.after(shuffle);
+
+  if (!timerLabel) return;
+  timerLabel.dataset.musicTimerLabel = '';
+  timerLabel.parentElement.classList.add('monitor-music-timer-control');
+  return timerLabel.parentElement;
+}
+
 const albumDateRowHeight = 42;
 
 function createAlbumDateColumn(first, last, unit, label) {
@@ -614,6 +680,7 @@ export function mountMonitorPages(){
   target(fence, '101:73117', () => go('monitor-tracking'), '关闭围栏编辑');
   for (const route of ['monitor-music', 'monitor-music-playing', 'monitor-music-single', 'monitor-music-timer', 'monitor-music-timed']) {
     const page = phone.querySelector(`#${route}`);
+    const timerButton = mountMusicControls(page);
     // Keep the original vector geometry; the Figma pin slots need an explicit size.
     const volumeLabel = [...page.querySelectorAll('p')].find(el => el.textContent.trim() === '75%');
     const volumeIcon = volumeLabel?.parentElement?.querySelector('[data-name="icon_32px/看护器功能"]');
@@ -634,16 +701,18 @@ export function mountMonitorPages(){
       timerDialog.classList.add('monitor-timer-dialog'); timerDialog.hidden = true; page.append(timerDialog);
       const closeTimer = () => { timerDialog.hidden = true; };
       target(timerDialog, '99:66860', closeTimer, '关闭定时选择');
-      const selectedIcon = timerDialog.querySelector('[id="node-67_25779"] img');
-      if (selectedIcon) { selectedIcon.src = 'assets/monitor/timer-selected.svg'; selectedIcon.style.clipPath = 'circle(50% at 50% 50%)'; }
-      for (const [minutes, id] of [[10,'99:66867'],[20,'99:66868'],[30,'99:66869'],[45,'99:66870'],[60,'99:66871']]) {
-        target(timerDialog, id, () => { updateMonitorState({ musicTimer: minutes }); closeTimer(); go('monitor-music-timed'); }, `定时${minutes}分钟`);
-      }
-      target(timerDialog, '99:66873', () => { updateMonitorState({ musicTimer: 'sleep' }); closeTimer(); go('monitor-music-timed'); }, '宝宝入睡后关闭');
-      const custom = timerDialog.querySelector('[data-node-id="I99:66873;448:11893"]');
-      if (custom) { custom.setAttribute('aria-disabled', 'true'); custom.addEventListener('click', event => event.stopPropagation()); }
+      wireMusicTimerOptions(timerDialog, selected => {
+        closeTimer();
+        refreshMonitorScreen(route);
+        showMonitorToast(page, selected === null ? '已取消定时' : '已开启定时');
+      });
     }
-    const openTimerDialog = () => { if (timerDialog) timerDialog.hidden = false; };
+    const openTimerDialog = () => {
+      if (!timerDialog) return;
+      page.querySelector('.monitor-dynamic-toast')?.remove();
+      timerDialog.refreshMusicTimerOptions(readMonitorState().musicTimer);
+      timerDialog.hidden = false;
+    };
     const backdrop = page.querySelector('[class~="bg-[#00000080]"]');
     if (backdrop) {
       backdrop.dataset.hotspot = ''; backdrop.setAttribute('role', 'button');
@@ -657,17 +726,9 @@ export function mountMonitorPages(){
       updateMonitorState({ musicLoop: next }); refreshMonitorScreen(route);
       showMonitorToast(page, next === 'single' ? '单曲循环' : '列表循环');
     });
-    const timerLabel = [...page.querySelectorAll('p')].find(el => el.textContent.trim() === '定时');
-    const timerButton = timerLabel?.parentElement;
     if (timerButton) {
-      timerButton.dataset.hotspot = ''; timerButton.setAttribute('role', 'button');
-      timerButton.setAttribute('aria-label', '定时'); timerButton.tabIndex = 0;
-      const openTimer = openTimerDialog;
-      timerButton.addEventListener('click', event => { event.stopPropagation(); openTimer(); });
-      timerButton.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openTimer(); } });
+      target(page, timerButton.dataset.nodeId, openTimerDialog, '定时');
     }
-    if (route === 'monitor-music-timer') target(page, '97:66363', openTimerDialog, '选择定时时长');
-    if (route === 'monitor-music-timed') target(page, '99:66967', openTimerDialog, '修改定时时长');
     for (const [index, category] of ['摇篮曲', '欢快儿歌', '睡前小故事'].entries()) {
       textTarget(page, category, () => { updateMonitorState({ musicCategory: index, musicTrack: 0 }); refreshMonitorScreen(route); });
     }
@@ -685,22 +746,8 @@ export function mountMonitorPages(){
     });
   }
   const timerOptions = phone.querySelector('#monitor-music-timer-options');
-  const timerSelectedIcon = timerOptions.querySelector('[id="node-67_25779"] img');
-  if (timerSelectedIcon) timerSelectedIcon.src = 'assets/monitor/timer-selected.svg';
-  const customTime = timerOptions.querySelector('[data-node-id="I99:66873;448:11893"]');
-  if (customTime) {
-    customTime.setAttribute('aria-disabled', 'true');
-    customTime.addEventListener('click', event => event.stopPropagation());
-  }
-  for (const minutes of [10, 20, 30, 45, 60]) {
-    const id = {10:'99:66867',20:'99:66868',30:'99:66869',45:'99:66870',60:'99:66871'}[minutes];
-    target(timerOptions, id, () => {
-      updateMonitorState({ musicTimer: minutes }); go('monitor-music-timed');
-    }, `定时${minutes}分钟`);
-  }
-  target(timerOptions, '99:66873', () => {
-    updateMonitorState({ musicTimer: 'sleep' }); go('monitor-music-timed');
-  }, '宝宝入睡后关闭');
+  mountMusicControls(timerOptions);
+  wireMusicTimerOptions(timerOptions, selected => go(selected === null ? 'monitor-music' : 'monitor-music-timed'));
   target(phone.querySelector('#monitor-settings'), '100:72404', () => go('monitor-ai-care'), 'AI智能看护');
   target(phone.querySelector('#monitor-ai-care'), '100:72676', () => go('monitor-tracking'), '追踪看护');
   target(phone.querySelector('#monitor-tracking'), '100:72793', () => go('monitor-fence'), '安全围栏区域');
@@ -1348,9 +1395,15 @@ export function refreshMonitorScreen(route) {
       }
     }
   }
-  if (route === 'monitor-music-timed') {
-    const label = page.querySelector('[data-node-id="99:66968"]');
-    if (label && state.musicTimer) label.textContent = state.musicTimer === 'sleep' ? '宝宝入睡后关闭' : `${state.musicTimer}min后关闭`;
+  if (route.startsWith('monitor-music')) {
+    const timerLabel = page.querySelector('[data-music-timer-label]');
+    const timer = state.musicTimer;
+    if (timerLabel) {
+      timerLabel.textContent = timer === null ? '定时' : timer === 'sleep' ? '入睡后' : `${timer}分钟`;
+      timerLabel.parentElement.setAttribute('aria-label', timer === null ? '定时' :
+        timer === 'sleep' ? '定时，宝宝入睡后关闭' : `定时，${timer}分钟后关闭`);
+    }
+    page.refreshMusicTimerOptions?.(timer);
   }
   if (route.startsWith('monitor-music') && route !== 'monitor-music-timer-options') {
     const loopLabel = [...page.querySelectorAll('p')].find(el => el.dataset.loopLabel || ['列表循环','单曲循环'].includes(el.textContent.trim()));

@@ -16,6 +16,11 @@
 .monitor-page [data-node-id="1:604"] > img { transform: scaleX(-1); }
 .monitor-page .monitor-privacy-layer { pointer-events: none; }
 .monitor-page .monitor-timer-dialog { position: absolute; inset: 0; z-index: 40; }
+.monitor-page .monitor-music-controls,.monitor-page .monitor-music-options { gap: 6px; }
+.monitor-page .monitor-music-loop,.monitor-page .monitor-music-timer-control { padding-inline: 7px; }
+.monitor-page .monitor-music-volume { padding-inline: 6px; }
+.monitor-music-shuffle { display: block; flex: 0 0 90px; width: 90px; height: 37px; padding: 0; border: 0; background: none; }
+.monitor-music-shuffle img { display: block; width: 100%; height: 100%; }
 .album-date-wheel { position: relative; display: flex !important; flex-direction: row !important; width: 252px; height: 210px; overflow: visible; }
 .album-date-wheel::before { border-radius: 21px; content: ''; position: absolute; inset: 84px -45.5px auto; height: 42px; background: white; pointer-events: none; }
 .album-date-column {
