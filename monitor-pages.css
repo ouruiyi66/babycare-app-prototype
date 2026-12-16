@@ -195,6 +195,7 @@
 /* The final playback control is fullscreen, not a second volume icon. */
 .monitor-page [id="node-97_56660"] { background: url('assets/monitor/fullscreen-figma.svg') center / 32px 32px no-repeat; }
 .monitor-page [id="node-97_56660"] > * { visibility: hidden; }
+.monitor-event-zoom-icon { background: url('assets/monitor/event-zoom-2x.svg') center / 32px 32px no-repeat; }
 
 /* Filter selection uses the square checkbox shown in the design. */
 :is(#monitor-event-filter, .monitor-guide-filter) [data-name="选项"] [data-name="icon_16px/select"] { box-sizing: border-box; width: 16px; height: 16px; border: 1px solid #aaa; border-radius: 3px; }
@@ -340,14 +341,20 @@
   height: var(--album-header-height);
   z-index: 1;
 }
-/* Keep the header fade above the photo viewport, including while scrolling. */
-.monitor-album-header::after {
+/* The scroll layer puts the fade above the photos and below their badges. */
+.monitor-album-fade {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.monitor-album-fade::after {
   content: '';
   position: absolute;
-  inset: auto 0 0;
+  inset: 0 0 auto;
   height: var(--album-fade-height);
-  background: linear-gradient(to bottom, transparent, #f7f7f7);
-  pointer-events: none;
+  background: linear-gradient(to bottom, #f7f7f7, transparent);
 }
 #monitor-album > .monitor-scroll {
   top: var(--album-header-height);
@@ -356,13 +363,17 @@
 }
 #monitor-album .monitor-scroll > [data-node-id="100:69315"] { background: transparent; }
 #monitor-album [data-node-id="100:69340"] {
+  left: 16px;
+  transform: none;
   top: var(--album-fade-height);
   padding-bottom: 24px;
 }
 #monitor-album [data-node-id="100:69321"] { top: calc(var(--album-fade-height) + 8px); }
 
-/* The mobile build embeds the same SVG in the page for every photo. */
-.monitor-album-photo { isolation: isolate; }
+/* Keep the badge outside the photo's image clipping and effects. */
+.monitor-album-photo { position: relative; width: fit-content; }
+.monitor-album-photo > :first-child { isolation: isolate; }
+#monitor-album-date .monitor-album-photo { isolation: isolate; }
 .monitor-album-age-badge {
   position: absolute;
   right: 12px;

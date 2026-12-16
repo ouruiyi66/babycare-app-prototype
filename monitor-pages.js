@@ -393,6 +393,10 @@ function buildPage(route,[source,label]){
       const crying = eventList.querySelector(':scope > :is([data-node-id="97:45060"], [data-node-id$=";97:45060"], [data-node-id="97:54529"])');
       if (awake && crying) crying.before(awake);
     }
+    for (const zoom of scroll.querySelectorAll('[data-name="操作区"] [id="node-97_56677"]')) {
+      zoom.classList.add('monitor-event-zoom-icon');
+      zoom.replaceChildren();
+    }
     if (route === 'monitor-fullscreen') {
       // Use the exact Figma vectors for the four landscape control icons.
       for (const [selector, source] of [
@@ -423,12 +427,16 @@ function buildPage(route,[source,label]){
     }
     if (route === 'monitor-album' || route === 'monitor-album-date') {
       for (const oldBadge of scroll.querySelectorAll('[data-name="标签-弹窗标签"]')) {
+        const photo = oldBadge.parentElement;
+        const layer = document.createElement('div');
+        layer.className = 'monitor-album-photo';
         const badge = document.createElement('span');
         badge.className = 'monitor-album-age-badge';
         badge.setAttribute('role', 'img');
         badge.setAttribute('aria-label', '3个月9天');
-        oldBadge.parentElement.classList.add('monitor-album-photo');
-        oldBadge.replaceWith(badge);
+        oldBadge.remove();
+        photo.before(layer);
+        layer.append(photo, badge);
       }
     }
     if (route === 'monitor-report') {
@@ -467,6 +475,10 @@ function buildPage(route,[source,label]){
         scroll.querySelector('[data-node-id="100:69413"]'),
         scroll.querySelector('[data-node-id="100:69328"]'),
       );
+      const fade = document.createElement('div');
+      fade.className = 'monitor-album-fade';
+      fade.setAttribute('aria-hidden', 'true');
+      scroll.prepend(fade);
       page.append(background, header);
     }
     let saveScrollTimer=0;
