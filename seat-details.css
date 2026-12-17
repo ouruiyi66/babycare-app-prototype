@@ -16,9 +16,10 @@
 #seat-detail [data-node-id="52:23934"]::before { content:''; position:absolute; inset:0; pointer-events:none; opacity:0; background: url('assets/seat-climate-glow-2.svg') 106.3px 77px / 47.4px 46.6px no-repeat, url('assets/seat-climate-glow-1.svg') 25.8px -1.9px / 208.4px 204.4px no-repeat; transition:opacity .24s ease; }
 #seat-detail [data-node-id="52:23934"].seat-climate-enabled::before { opacity:1; }
 @media(prefers-reduced-motion:reduce){.seat-external-switch,.seat-switch-thumb{transition:none}}
-.seat-level-option { border-radius: 30px; background: transparent!important; box-shadow:none!important; }
+.seat-level-option { border-radius: 30px; background: transparent!important; box-shadow:none!important; isolation:isolate; }
+.seat-level-option::before { content:''; position:absolute; inset:0; border-radius:inherit; z-index:-1; pointer-events:none; }
 .seat-level-option p { color: #999!important; }
-.seat-level-option.seat-level-selected { background: #2f2f2f!important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.5), 0 10px 20px rgba(0,0,0,.02)!important; }
+.seat-level-option.seat-level-selected::before { background: #2f2f2f; box-shadow:inset 0 0 0 1px rgba(255,255,255,.5), 0 10px 20px rgba(0,0,0,.02); }
 .seat-level-option.seat-level-selected p { color: #fff!important; }
 .seat-direction-option { z-index: 4; }
 .seat-direction-option img { filter: brightness(0) invert(1); }
@@ -131,3 +132,5 @@
 /* Fade the existing Figma ventilation/heating artwork with its power state. */
 .seat-climate-effect { transition: opacity .4s ease; }
 @media (prefers-reduced-motion: reduce) { .seat-climate-effect { transition: none; } }
+
+@media(prefers-reduced-motion:reduce){.seat-level-option::before{animation:none!important}}
