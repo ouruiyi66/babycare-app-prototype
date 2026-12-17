@@ -7,6 +7,9 @@ const babyList = 'profile-63201';
 const addedBabyList = 'profile-63273';
 const babyDetail = 'profile-63283';
 const deleteBabyDialog = 'profile-63295';
+const familyMembers = 'profile-63359';
+const inviteDialog = 'profile-63463';
+const inviteMethods = 'profile-63479';
 const addedBabyKey = 'babycare-test:profile-added-baby';
 
 export function resolveProfileRoute(route) {
@@ -52,6 +55,11 @@ export function mountProfile(){
   layout(page,root,spec);
   page.querySelectorAll('.profile-pinned-header [data-name="icon_24px/箭头"]').forEach(arrow=>{const image=arrow.querySelector('img');if(image)image.src='assets/dfd2c.svg';arrow.style.transform='scaleX(-1)';if(arrow.parentElement?.classList.contains('-scale-y-100'))arrow.parentElement.style.transform='none';});
   for(const link of spec.links){if(isHome&&link.id.startsWith('I169:63200;'))continue;const dest=link.reactions.flatMap(r=>r.actions||[r.action]).find(a=>a?.destinationId)?.destinationId,route=routeFor(dest);if(!route)continue;let target=node(page,link.id);if(!target&&link.name==='page_textarea')target=node(page,'52:26152');if(!target){target=document.createElement('div');target.className='profile-hit';Object.assign(target.style,{left:link.b.x-spec.b.x+'px',top:link.b.y-spec.b.y+'px',width:link.b.width+'px',height:link.b.height+'px'});page.append(target);}const targetSpec=byId.get(dest);wire(target,route,link.name==='page_textarea'?'填写详细描述':targetSpec?.name||'返回');}
+  if (page.id === inviteDialog) {
+    const cancel = page.querySelector('[id="node-1_52"]');
+    wire(cancel, familyMembers, '取消');
+    cancel.dataset.overlayDismiss = '';
+  }
   if(spec.id==='169:63523')node(page,'169:63525')?.setAttribute('aria-label','打开智能玩具猫详情');
   if(!isHome)document.querySelector('.status-bar').before(page);
  }
@@ -61,6 +69,11 @@ export function mountProfile(){
    if (!target || event.defaultPrevented || target.closest('[inert]') || target.getAttribute('aria-disabled') === 'true') return;
    const from = target.closest('.profile-page')?.id;
    const to = target.dataset.profileRoute;
+   if (from === inviteDialog && to === inviteMethods) {
+     // Browser Back should return to the family that opened the confirmation.
+     location.replace('#' + to);
+     return;
+   }
    if (from === 'profile-63261' && to === addedBabyList) localStorage.setItem(addedBabyKey, '1');
    if (from === deleteBabyDialog && to === babyList) localStorage.removeItem(addedBabyKey);
    location.hash = to;

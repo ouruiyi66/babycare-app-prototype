@@ -17,6 +17,7 @@ const backParents = {
   'profile-63331': ['profile'],
   'profile-63344': ['profile'],
   'profile-63359': ['profile'],
+  'profile-63479': ['profile-63359'],
   'profile-63201': ['profile'],
   'profile-63273': ['profile'],
   'profile-63283': ['profile-63273', 'profile-63201'],
