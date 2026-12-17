@@ -22,6 +22,7 @@ const backParents = {
   'seat-vent-on': ['seat-detail'],
   'seat-heat': ['seat-detail'],
   'seat-heat-on': ['seat-detail'],
+  'seat-detail': ['dashboard'],
   'profile-63201': ['profile'],
   'profile-63273': ['profile'],
   'profile-63283': ['profile-63273', 'profile-63201'],
@@ -143,9 +144,15 @@ export function createRouteHistory() {
     record,
     previous,
     routeAt: at => entries[at]?.route,
-    back(target = previous(), { replaceHash = false } = {}) {
+    back(target = previous(), { replaceHash = false, traverseSeatControl = false } = {}) {
       if (target < 0) return false;
       const entry = entries[target];
+      const immediateParent = entries[entries[index]?.parent]?.route;
+      if (traverseSeatControl && entry.route === 'seat-detail' &&
+          ['seat-detail', 'seat-vent', 'seat-heat'].includes(immediateParent)) {
+        history.go(-1);
+        return true;
+      }
       const current = !replaceHash && window.navigation?.currentEntry;
       const destination = current && window.navigation.entries().find(candidate =>
         candidate.key === entry.nativeKey && candidate.url === entry.url);
@@ -209,7 +216,10 @@ export function mountTopBack(stage, navigation, beforeBack) {
     if (destination) {
       beforeBack(page.id, destination);
       // A known parent can be reached by its hash without asking WebKit to traverse transient entries.
-      pendingBack = navigation.back(target, { replaceHash: Boolean(parents) });
+      pendingBack = navigation.back(target, {
+        replaceHash: Boolean(parents),
+        traverseSeatControl: ['seat-vent', 'seat-vent-on', 'seat-heat', 'seat-heat-on'].includes(page.id),
+      });
       return;
     }
     const fallback = parents?.[0] || routeAttributes.map(attribute => original?.dataset[attribute]).find(Boolean) ||
