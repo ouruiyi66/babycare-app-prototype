@@ -1022,7 +1022,8 @@ export function mountMonitorPages(){
     setOverviewPlaying(true);
   };
   const stepOverviewEvent = step => {
-    const available = visibleOverviewEvents();
+    // Step along the timeline while preserving the original event IDs and card order.
+    const available = visibleOverviewEvents().sort((a, b) => overviewEvents[a].minute - overviewEvents[b].minute);
     if (!available.length) return;
     const position = available.indexOf(overviewEvent);
     selectOverviewEvent(available[(position + step + available.length) % available.length]);
